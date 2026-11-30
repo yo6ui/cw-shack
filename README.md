@@ -2,6 +2,8 @@
 
 **A complete CW (Morse) QSO station in your browser** — decoder, keyer with macros, CAT rig control, callsign lookup and logbook in a single web page. No installation, no server.
 
+**▶ [Open the app / Deschide aplicația](https://yo6ui.github.io/cw-shack/)** · [Download / Descarcă](../../releases)
+
 *Română mai jos ↓*
 
 ![CW Shack](screenshots/cw-shack.png)
@@ -15,11 +17,13 @@
   - Starts a new line when another station starts transmitting. It recognises the other station by tone, speed and keying style.
 - **Sources**
   - Your rig through the sound card.
-  - Any WebSDR / KiwiSDR tab.
+  - Any web SDR in a browser tab: WebSDR, KiwiSDR, OpenWebRX, or your own remote SDR.
+  - Input gain (−20…+30 dB), so you don't have to touch the Windows volume.
   - Audio files.
   - A built-in test generator with noise, fading, QRM and QRN.
 - **Transmit**
-  - Keyer with typed text, prosigns, and F1–F10 macros in three sets: Normal, Short QSO, Contest (with serial numbers).
+  - Keyer with typed text, prosigns, and macros in three sets: Normal, Short QSO, Contest (with serial numbers).
+  - 30 macros per set: F1–F10, Ctrl+F1–F10 and Shift+F1–F10. Save all macros to a file and load them back (backup, another computer, sharing).
   - Automatic speed: sends at the correspondent's measured speed.
   - Keying by serial DTR/RTS, through the rig's own keyer over CAT (Yaesu), or as an audio tone.
 - **CAT** (Yaesu FT-991A and similar)
@@ -32,11 +36,11 @@
   - ADIF export and import, CSV export.
   - Automatic backup to your chosen folder.
 - **Waterfall** with click-to-tune, signal envelope view, DSP listening filters, and recordings (.wav + decoded text).
-- **Interface in English and Romanian**, with a built-in manual (❓ Help).
+- **Interface in English, Romanian and Hungarian**, with a built-in manual (❓ Help, in English and Romanian).
 
 ## Getting started
 
-1. **Use it online**: open `https://<your-github-user>.github.io/cw-shack/` in **Chrome** or **Edge**.
+1. **Use it online**: open [https://yo6ui.github.io/cw-shack/](https://yo6ui.github.io/cw-shack/) in **Chrome** or **Edge**.
    **Or download it**: get `index.html` from the [Releases](../../releases) page and double-click it.
 2. Choose the audio input (Audio menu) and press **▶ Start**. Click a signal in the waterfall.
 3. In the **TX** menu enter your callsign and station data. Connect the keying port and/or CAT.
@@ -72,19 +76,20 @@ Bug reports, ideas and recordings of signals that decode badly are welcome in [I
   - Rezistă la fading, QRN și zgomot.
   - Redecodează rândul cu ce a învățat între timp și corectează cuvintele cu dicționarul.
   - Trece pe rând nou când emite altă stație.
-- **Surse:** stația, prin placa de sunet; WebSDR / KiwiSDR, prin sunetul tabului; fișiere audio; generator de test.
+- **Surse:** stația, prin placa de sunet; orice SDR web (WebSDR, KiwiSDR, OpenWebRX), prin sunetul tabului; fișiere audio; generator de test. Câștig reglabil la intrare (−20…+30 dB).
 - **Emisie**
-  - Text și prosemne, macrouri F1–F10 în trei seturi: Normal, QSO scurt, Concurs (cu număr de concurs).
+  - Text și prosemne, macrouri în trei seturi: Normal, QSO scurt, Concurs (cu număr de concurs).
+  - 30 de macrouri pe set: F1–F10, Ctrl+F1–F10 și Shift+F1–F10. Se pot salva într-un fișier și încărca înapoi.
   - Viteză automată, după viteza corespondentului.
   - Manipulare pe DTR/RTS, prin keyer-ul stației (CAT Yaesu) sau ca ton audio.
 - **CAT** (Yaesu FT-991A și altele): frecvența și modul, ține stația pe CW-U/CW-L, Zero-in.
 - **Căutare indicativ** pe QRZ.com sau HamQTH, cu „lucrat înainte”.
 - **Log** cu editare, export/import ADIF, export CSV și copie automată în folderul ales.
-- **Interfață în română și engleză**, cu manual integrat (❓ Ajutor).
+- **Interfață în română, engleză și maghiară**, cu manual integrat (❓ Ajutor, în română și engleză).
 
 ## Cum începi
 
-1. Deschide `https://<utilizator-github>.github.io/cw-shack/` în **Chrome** sau **Edge**. Sau descarcă `index.html` de la [Releases](../../releases) și deschide-l cu dublu-click.
+1. Deschide [https://yo6ui.github.io/cw-shack/](https://yo6ui.github.io/cw-shack/) în **Chrome** sau **Edge**. Sau descarcă `index.html` de la [Releases](../../releases) și deschide-l cu dublu-click.
 2. Alege intrarea audio (meniul Audio), apasă **▶ Pornește** și dă click pe semnal în waterfall.
 3. Din meniul **TX** completează datele stației tale și conectează portul de manipulare și/sau CAT-ul.
 4. Detaliile, inclusiv setarea FT-991A, sunt în manual (❓ Ajutor).

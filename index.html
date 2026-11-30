@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  CW Shack v14 — a complete CW QSO station in the browser: decoder, keyer / macros, CAT, callsign lookup, log.
+  CW Shack v15 — a complete CW QSO station in the browser: decoder, keyer / macros, CAT, callsign lookup, log.
   Copyright (C) 2026 YO6UI
 
   This program is free software: you can redistribute it and/or modify it under the terms of the
@@ -80,10 +80,18 @@
   #txView .done { color:var(--tx); } #txView .pend { color:var(--txt); background:#26303c; }
   #txView .idle { color:var(--dim); font:12px system-ui, sans-serif; }
   #txIn { width:100%; resize:vertical; font:16px/1.4 "Consolas","DejaVu Sans Mono",monospace; text-transform:uppercase; margin-top:4px; }
-  #macros { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:4px; margin-top:4px; }
+  #macros { display:grid; grid-template-columns:repeat(auto-fill, minmax(88px, 1fr)); gap:4px; margin-top:4px; }
   #macros button { text-align:left; overflow:hidden; text-overflow:ellipsis; font-size:12px; padding:3px 6px; }
   #macros button b { color:var(--acc); font-weight:600; margin-right:5px; }
   #macros select, #macros label { min-width:0; } #macros label { display:flex; align-items:center; gap:4px; font-size:12px; }
+  /* layers: F (amber), Ctrl+F (blue), Shift+F (green) */
+  .mseg { display:flex; min-width:0; grid-column:span 2; } .mseg button, #macTabs button { flex:1; padding:3px 4px; font-size:11px; border-radius:0; text-align:center; }
+  #macros .mseg button { text-align:center; }
+  .mseg button:first-child { border-radius:4px 0 0 4px; } .mseg button:last-child { border-radius:0 4px 4px 0; }
+  .mseg button.sel, #macTabs button.sel { background:#26303c; color:var(--acc); border-color:var(--acc); }
+  #macros.l1 button.mac { border-color:#3b5c8c; } #macros.l1 button.mac b { color:var(--tx); }
+  #macros.l2 button.mac { border-color:#2f6b47; } #macros.l2 button.mac b { color:var(--ok); }
+  #macTabs { display:flex; gap:4px; align-items:center; margin:4px 0 8px; flex-wrap:wrap; } #macTabs button { flex:none; border-radius:4px; padding:3px 10px; font-size:12px; }
   #txIn::placeholder, #qRstR::placeholder { text-transform:none; }
   #qCall { text-transform:uppercase; font-weight:600; color:var(--acc); }
   #txInfo { color:var(--dim); font-size:12px; flex:1; min-width:100px; }
@@ -111,7 +119,7 @@
   #qCall.wkd { box-shadow:inset 0 0 0 1px #c8a030; }
   dialog { background:var(--panel); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:12px 14px; width:min(760px, calc(100vw - 16px)); }
   dialog::backdrop { background:rgba(0,0,0,.6); }
-  dialog .mrow { display:grid; grid-template-columns:34px 110px 1fr; gap:6px; align-items:center; margin:4px 0; }
+  dialog .mrow { display:grid; grid-template-columns:72px 110px 1fr; gap:6px; align-items:center; margin:4px 0; }
   dialog .mrow input { width:100%; font-family:"Consolas",monospace; }
   /* manual */
   #dlgHelp { width:min(1000px, calc(100vw - 16px)); padding:0; }
@@ -137,14 +145,14 @@
 </head>
 <body>
 <header>
-  <h1>CW <span>Shack</span> <small style="font-size:10px;color:var(--dim);font-weight:400">v14</small></h1>
+  <h1>CW <span>Shack</span> <small style="font-size:10px;color:var(--dim);font-weight:400">v15</small></h1>
   <button id="btnStart" class="primary" title="Pornește / oprește ascultarea plăcii de sunet (intrarea se alege din meniul Audio)">▶ Pornește</button>
   <button id="btnTab" title="Preia sunetul dintr-un alt tab al browserului (ex. WebSDR)">🌐 Sunet din tab (WebSDR)</button>
   <button id="btnRec" title="Înregistrează sunetul de intrare (.wav) și textul decodat (.txt), pentru analiză">⏺ Înregistrează</button>
   <button id="btnDir">📁 Folder</button>
   <button id="btnFs"title="Pagina ocupă tot ecranul: dispar tab-urile, bara de adresă și bara „Sharing” a browserului. Ieșire: Esc sau din nou acest buton.">⛶</button>
   <button id="btnHelp" title="Manual de utilizare și configurare">❓ Ajutor</button>
-  <select id="selLang" title="Limba aplicației / Application language"><option value="ro">RO</option><option value="en">EN</option></select>
+  <select id="selLang" title="Limba aplicației / Application language / Alkalmazás nyelve"><option value="ro">RO</option><option value="en">EN</option><option value="hu">HU</option></select>
 
   <div class="menu"><button class="mbtn">Decodare</button><div class="drop">
     <h3>Stația</h3>
@@ -182,6 +190,7 @@
   <div class="menu"><button class="mbtn">Audio</button><div class="drop">
     <h3>Intrare</h3>
     <div class="row"><select id="dev" title="Intrare placă de sunet" style="flex:1;min-width:0"><option value="">Intrare implicită</option></select></div>
+    <div class="row" title="Amplifică sau atenuează sunetul de intrare înainte de decodor (placă de sunet, tab WebSDR sau fișier), fără să umbli la volumul din Windows. Indicatorul de nivel de sus trebuie să stea în verde-galben; roșu = prea tare. Reglaj rapid: rotița mouse-ului pe indicatorul de nivel. Dublu-click: 0 dB."><label>Câștig intrare (dB)</label><input type="range" id="rInGain" min="-20" max="30" step="1" value="0"><output id="oInGain">0</output></div>
     <h3>Ascultare (filtre DSP)</h3>
     <div class="row" title="Trimite în difuzoare semnalul trecut prin filtrele de mai jos. La captura de tab, sunetul original al tabului WebSDR e oprit automat ca să nu-l auzi de două ori."><label><input type="checkbox" id="chkMon"> 🔊 Ascultă semnalul filtrat</label></div>
     <div class="row"><label>Volum</label><input type="range" id="rVol" min="0" max="100" value="70"><output id="oVol">70</output></div>
@@ -254,12 +263,12 @@
     <div class="row"><label><input type="checkbox" id="txEcho" checked> scrie textul emis în fereastra de recepție</label></div>
     <div class="row" title="Când trimiți un macrou care conține <SK> (ex. 73), legătura intră singură în log. Dacă același indicativ a fost logat în ultimele 30 de minute, rândul existent se actualizează (nu se dublează)."><label><input type="checkbox" id="logAuto" checked> loghează automat la macroul cu &lt;SK&gt;</label></div>
     <div class="row"><button id="btnMacEdit" style="flex:1">✎ Editează macrourile</button></div>
-    <div class="hint">Taste (cu cursorul în câmpul TX): F1–F10 macrouri, Esc oprește emisia. Dublu-click pe un indicativ în textul recepționat îl trece în câmpul „Indicativ”. Click dreapta pe un macrou îl editează.</div>
+    <div class="hint">Taste (cu cursorul în câmpul TX): F1–F10, Ctrl+F1–F10 și Shift+F1–F10 macrouri, Esc oprește emisia. Dublu-click pe un indicativ în textul recepționat îl trece în câmpul „Indicativ”. Click dreapta pe un macrou îl editează.</div>
   </div></div>
 
   <span id="rigFreq" title="Frecvența și modul citite din stație (CAT)"></span>
   <span id="recInfo" class="hint"></span>
-  <div class="meter" title="Nivel intrare"><div id="lvl"></div></div>
+  <div class="meter" id="meterIn" title="Nivel intrare"><div id="lvl"></div></div>
   <span id="status">Oprit</span>
 </header>
 
@@ -331,16 +340,21 @@
 
 <dialog id="dlgMac">
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1">Macrouri TX <span id="macSetName" style="font-weight:400"></span></b><span class="hint">Variabile: {MYCALL} {MYNAME} {MYQTH} {CALL} {NAME} {QTH} {LOC} {RST} {GREET} (GM/GA/GE după ora corespondentului) {RIG} {PWR} {ANT} {WX} · {NR} numărul de concurs (001) · {LOG} trece QSO-ul în log (nu se emite)</span></div>
+  <div id="macTabs"></div>
   <div id="macRows"></div>
   <div class="row" style="justify-content:flex-end;margin-top:10px">
-    <button id="btnMacDef" style="margin-right:auto">Readu implicitele</button>
+    <button id="btnMacDef">Readu implicitele</button>
+    <button id="btnMacExp" title="Salvează toate macrourile (cele 3 seturi, cu straturile F, Ctrl, Shift) într-un fișier, în folderul macrouri\ (copie de siguranță sau pentru alt calculator)">⬇ Salvează în fișier</button>
+    <button id="btnMacImp" title="Încarcă macrourile dintr-un fișier salvat înainte (înlocuiește macrourile seturilor din fișier)">⬆ Încarcă din fișier</button>
+    <input type="file" id="macFile" accept=".json,application/json" hidden>
+    <span id="macMsg" class="hint" style="margin-right:auto"></span>
     <button id="btnMacCancel">Renunță</button>
     <button id="btnMacSave" class="primary">Salvează</button>
   </div>
 </dialog>
 
 <dialog id="dlgHelp">
-  <div class="hh"><b style="flex:1;font-size:15px">CW <span style="color:var(--acc)">Shack</span> v14 — manual de utilizare și configurare</b><button id="btnHelpClose" title="Închide (Esc)">✕</button></div>
+  <div class="hh"><b style="flex:1;font-size:15px">CW <span style="color:var(--acc)">Shack</span> v15 — manual de utilizare și configurare</b><button id="btnHelpClose" title="Închide (Esc)">✕</button></div>
   <div class="hb">
   <nav id="helpNav"></nav>
   <article id="helpBody">
@@ -354,16 +368,17 @@
   <li>Dă <b>click pe semnal în waterfall</b>. Textul apare în fereastra de recepție.</li>
   <li>Din meniul <b>TX</b> completează <i>Stația mea</i> (indicativ, nume, QTH, locator, stație, putere, antenă).</li>
 </ol>
-<div class="tip">Toate setările se păstrează singure în browser (pe acest calculator). Fiecare buton și opțiune are o explicație: ține mouse-ul deasupra. Limba (RO / EN) se alege din bara de sus.</div>
+<div class="tip">Toate setările se păstrează singure în browser (pe acest calculator). Fiecare buton și opțiune are o explicație: ține mouse-ul deasupra. Limba (RO / EN / HU) se alege din bara de sus. În maghiară, manualul și câteva explicații rămân deocamdată în engleză.</div>
 
 <h2 id="h-src">2. Surse de semnal</h2>
 <table>
   <tr><th>Sursa</th><th>Cum</th></tr>
   <tr><td>Stația (placa de sunet)</td><td>Audio → Intrare, apoi ▶ Pornește.</td></tr>
-  <tr><td>WebSDR / KiwiSDR</td><td><b>🌐 Sunet din tab</b>: alege tab-ul cu receptorul și bifează <i>„Partajează și sunetul”</i>. Contorul <b>Goluri audio</b> arată întreruperile de internet (ce cade în ele nu se poate decoda).</td></tr>
+  <tr><td>WebSDR / KiwiSDR / OpenWebRX</td><td><b>🌐 Sunet din tab</b>: orice receptor SDR care se ascultă într-o pagină web (inclusiv propriul SDR, de acasă sau de la distanță). Alege tab-ul cu receptorul și bifează <i>„Partajează și sunetul”</i>. Contorul <b>Goluri audio</b> arată întreruperile de internet (ce cade în ele nu se poate decoda).</td></tr>
   <tr><td>Fișier (.wav, .mp3…)</td><td>Audio → Fișier audio. Util pentru înregistrările proprii.</td></tr>
   <tr><td>Generator de test</td><td>Meniul Test: text, viteză, zgomot, fading, manipulare de mână, QRM, QRN — pentru exersare și verificare.</td></tr>
 </table>
+<p><b>Câștig intrare</b> (Audio → Câștig intrare, −20…+30 dB): ridică sau coboară sunetul intrat, oricare ar fi sursa, fără să umbli la volumul din Windows. Reglaj rapid: rotița mouse-ului pe indicatorul de nivel din bara de sus; dublu-click pe el readuce 0 dB. Indicatorul trebuie să stea în verde-galben; roșu înseamnă prea tare (se taie vârfurile). Decodorul se adaptează singur la nivel, deci câștigul ajută mai ales la un sunet foarte slab sau prea tare.</p>
 
 <h2 id="h-tune">3. Acordul pe stație</h2>
 <ul>
@@ -391,7 +406,7 @@
 <ul>
   <li><b>Galben</b> = litera în curs de recepție. <b>Albastru</b> = textul emis de tine. <b>Verde subliniat</b> = cuvânt corectat de dicționar — ține mouse-ul pe el ca să vezi ce s-a recepționat de fapt.</li>
   <li><b>Redecodare cu privire înapoi</b>: la fiecare cuvânt terminat, tot rândul se redecodează cu ce a învățat decodorul între timp. Primele cuvinte se corectează singure.</li>
-  <li><b>Corecție pe bază de dicționar</b>: repară elementele nesigure spre cuvinte cunoscute și desparte cuvintele lipite (<code>UR5NN5NNBK</code> → <code>UR 5NN 5NN BK</code>).</li>
+  <li><b>Corecție pe bază de dicționar</b>: repară elementele nesigure spre cuvinte cunoscute și desparte cuvintele lipite (<code>UR5NN5NNBK</code> → <code>UR 5NN 5NN BK</code>). Lipește la loc cuvintele rupte de pauze prea lungi între litere (<code>BUIL D S</code> → <code>BUILDS</code>, <code>5 9 9</code> → <code>599</code>) și desparte literele trimise lipite, care altfel ies ca litere accentuate (<code>ÁTTS</code> → <code>WATTS</code>).</li>
   <li><b>Indicative urmărite</b> (Decodare → Corecție): indicativele scrise aici sunt recunoscute chiar dacă vin stricate sau rupte în bucăți. Indicativul tău și al corespondentului sunt urmărite automat.</li>
   <li><b>Dublu-click</b> pe un indicativ îl trece în câmpul „Indicativ” al panoului TX (și caută numele/QTH-ul).</li>
   <li><b>Click dreapta</b> pe un cuvânt: îl trimiți în Indicativ, Nume, QTH, Locator sau RST primit (varianta probabilă e evidențiată). Poți selecta și mai multe cuvinte (ex. un nume de localitate din două cuvinte).</li>
@@ -436,6 +451,19 @@
 
 <h2 id="h-mac">9. Macrouri și seturi de macrouri</h2>
 <p>Butoanele <b>F1–F10</b> sub câmpul de text (sau tastele <kbd>F1</kbd>–<kbd>F10</kbd> cu cursorul în câmpul TX). <b>Click dreapta</b> pe un macrou îl editează.</p>
+<h4>Trei straturi: F, Ctrl+F, Shift+F</h4>
+<ul>
+  <li>Fiecare set are <b>30 de macrouri</b>: <kbd>F1</kbd>–<kbd>F10</kbd>, <kbd>Ctrl</kbd>+<kbd>F1</kbd>–<kbd>F10</kbd> și <kbd>Shift</kbd>+<kbd>F1</kbd>–<kbd>F10</kbd>. Ex.: <kbd>F10</kbd> = indicativul tău, <kbd>Ctrl</kbd>+<kbd>F10</kbd> = indicativul corespondentului.</li>
+  <li>Cât ții apăsat <kbd>Ctrl</kbd> sau <kbd>Shift</kbd>, butoanele arată macrourile acelui strat (marginea albastră = Ctrl, verde = Shift). Click cu tasta ținută trimite din acel strat.</li>
+  <li>Comutatorul mic <b>F | Ctrl | Shift</b> de lângă listă arată un strat permanent, pentru lucrul doar cu mouse-ul.</li>
+  <li>În editor (✎ sau click dreapta) fiecare strat are fila lui; <i>„Readu implicitele”</i> resetează doar fila afișată.</li>
+</ul>
+<h4>Salvare și încărcare din fișier</h4>
+<ul>
+  <li>În editor, <b>⬇ Salvează în fișier</b> pune toate macrourile (cele 3 seturi, fiecare cu straturile F, Ctrl, Shift) într-un fișier <code>macrouri\macrouri_&lt;indicativ&gt;_&lt;data&gt;_&lt;ora&gt;.json</code> în folderul de lucru (fără folder ales: în Descărcări).</li>
+  <li><b>⬆ Încarcă din fișier</b> le aduce înapoi, după confirmare: pentru o copie de siguranță, pe alt calculator, sau ca să încerci macrourile primite de la un prieten.</li>
+</ul>
+<div class="warn"><kbd>Ctrl</kbd>+<kbd>F4</kbd> merge doar cu click: din tastatură browserul închide tabul (pagina nu îl poate opri). <kbd>Alt</kbd>+<kbd>F</kbd>… nu e folosit (<kbd>Alt</kbd>+<kbd>F4</kbd> închide fereastra).</div>
 <h4>Seturi</h4>
 <p>Lista din stânga butoanelor alege setul: <b>Normal</b> (QSO complet), <b>QSO scurt</b> (raport + 73), <b>Concurs</b>. Fiecare set se editează și se salvează separat; <i>„Readu implicitele”</i> resetează doar setul curent.</p>
 <h4>Variabile</h4>
@@ -478,6 +506,7 @@
   <tr><td><code>log\</code></td><td>exporturi ADIF / CSV și copia automată <code>log_complet.adi</code></td></tr>
   <tr><td><code>inregistrari\</code></td><td><b>⏺ Înregistrează</b>: sunetul (.wav) + textul decodat și setările (.txt)</td></tr>
   <tr><td><code>text\</code></td><td>Salvează .txt din fereastra de recepție</td></tr>
+  <tr><td><code>macrouri\</code></td><td>macrourile salvate din editor (⬇ Salvează în fișier), câte un fișier cu data și ora</td></tr>
 </table>
 <p>Fără folder ales, fișierele merg în <i>Descărcări</i>. Dacă butonul arată ⚠, browserul cere din nou permisiunea: click pe el.</p>
 <div class="tip">Înregistrările sunt foarte utile pentru îmbunătățirea decodorului: când ceva nu se decodează bine, înregistrează 1–2 minute și notează condițiile (semnal slab, QRN, manipulare de mână, mai multe stații).</div>
@@ -507,6 +536,7 @@
 <h2 id="h-keys">15. Taste și gesturi</h2>
 <table>
   <tr><td><kbd>F1</kbd>–<kbd>F10</kbd></td><td>macrourile setului curent (cursorul în câmpul TX)</td></tr>
+  <tr><td><kbd>Ctrl</kbd> / <kbd>Shift</kbd> + <kbd>F1</kbd>–<kbd>F10</kbd></td><td>al doilea și al treilea strat de macrouri (<kbd>Ctrl</kbd>+<kbd>F4</kbd> doar cu click)</td></tr>
   <tr><td><kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>trimite textul / rând nou în câmpul TX</td></tr>
   <tr><td><kbd>Esc</kbd></td><td>oprește emisia; închide meniuri și ferestre</td></tr>
   <tr><td>Dublu-click pe indicativ</td><td>în câmpul Indicativ + căutare nume/QTH</td></tr>
@@ -517,7 +547,7 @@
 </table>
 
 <h2 id="h-about">16. Despre</h2>
-<p><b>CW Shack</b> v14 — stație CW completă în browser: decodor, keyer și macrouri, CAT, căutare indicativ, log.</p>
+<p><b>CW Shack</b> v15 — stație CW completă în browser: decodor, keyer și macrouri, CAT, căutare indicativ, log.</p>
 <p>Autor: <b>YO6UI</b> · © 2026</p>
 <p>Program liber, sub licența <b>GNU GPL v3</b> (fișierul <code>LICENSE</code>). Îl poți folosi, copia, modifica și redistribui gratuit, cu condiția ca orice versiune redistribuită să rămână sub aceeași licență, cu codul sursă disponibil, și să păstreze numele autorului original (<i>CW Shack — © YO6UI</i>). Programul vine fără nicio garanție.</p>
 <p>Datele tale (setări, log, parole QRZ/HamQTH) rămân doar în acest browser, pe acest calculator; nu sunt trimise autorului. Aplicația se conectează doar la: QRZ.com / HamQTH (căutarea indicativelor, cu contul tău) și Open-Meteo (vremea, după locatorul tău).</p>
@@ -533,16 +563,17 @@
   <li><b>Click on a signal in the waterfall</b>. The text appears in the receive window.</li>
   <li>In the <b>TX</b> menu fill in <i>My station</i> (callsign, name, QTH, locator, rig, power, antenna).</li>
 </ol>
-<div class="tip">All settings are kept by themselves in the browser (on this computer). Every button and option has an explanation: hover the mouse over it. The language (RO / EN) is chosen in the top bar.</div>
+<div class="tip">All settings are kept by themselves in the browser (on this computer). Every button and option has an explanation: hover the mouse over it. The language (RO / EN / HU) is chosen in the top bar. In Hungarian, this manual and a few explanations are in English for now.</div>
 
 <h2 id="e-src">2. Signal sources</h2>
 <table>
   <tr><th>Source</th><th>How</th></tr>
   <tr><td>The rig (sound card)</td><td>Audio → Input, then ▶ Start.</td></tr>
-  <tr><td>WebSDR / KiwiSDR</td><td><b>🌐 Tab audio</b>: choose the tab with the receiver and tick <i>“Also share tab audio”</i>. The <b>Audio gaps</b> counter shows internet dropouts (whatever falls into them cannot be decoded).</td></tr>
+  <tr><td>WebSDR / KiwiSDR / OpenWebRX</td><td><b>🌐 Tab audio</b>: any SDR receiver you listen to in a web page (including your own SDR, at home or remote). Choose the tab with the receiver and tick <i>“Also share tab audio”</i>. The <b>Audio gaps</b> counter shows internet dropouts (whatever falls into them cannot be decoded).</td></tr>
   <tr><td>File (.wav, .mp3…)</td><td>Audio → Audio file. Useful for your own recordings.</td></tr>
   <tr><td>Test generator</td><td>Test menu: text, speed, noise, fading, hand keying, QRM, QRN — for practice and checks.</td></tr>
 </table>
+<p><b>Input gain</b> (Audio → Input gain, −20…+30 dB): raises or lowers the incoming sound, whatever the source, without touching the Windows volume. Quick adjustment: the mouse wheel over the level meter in the top bar; a double-click on it goes back to 0 dB. The meter should stay green–yellow; red means too loud (the peaks are clipped). The decoder adapts to the level by itself, so the gain helps mostly with a very weak or too loud sound.</p>
 
 <h2 id="e-tune">3. Tuning to a station</h2>
 <ul>
@@ -570,7 +601,7 @@
 <ul>
   <li><b>Yellow</b> = the letter being received. <b>Blue</b> = the text you sent. <b>Green underlined</b> = a word corrected by the dictionary — hover over it to see what was actually received.</li>
   <li><b>Re-decode in hindsight</b>: after every word, the whole line is re-decoded with what the decoder has learned meanwhile. The first words correct themselves.</li>
-  <li><b>Dictionary-based correction</b>: repairs uncertain elements towards known words and splits run-together words (<code>UR5NN5NNBK</code> → <code>UR 5NN 5NN BK</code>).</li>
+  <li><b>Dictionary-based correction</b>: repairs uncertain elements towards known words and splits run-together words (<code>UR5NN5NNBK</code> → <code>UR 5NN 5NN BK</code>). It joins words that too long a letter gap broke apart (<code>BUIL D S</code> → <code>BUILDS</code>, <code>5 9 9</code> → <code>599</code>) and splits letters sent with no gap between them, which would otherwise come out as accented letters (<code>ÁTTS</code> → <code>WATTS</code>).</li>
   <li><b>Watched callsigns</b> (Decoding → Correction): the callsigns written here are recognised even when they arrive damaged or broken into pieces. Your call and the correspondent's are watched automatically.</li>
   <li>A <b>double-click</b> on a callsign puts it in the TX panel's “Callsign” field (and looks up the name/QTH).</li>
   <li><b>Right-click</b> on a word: send it to Callsign, Name, QTH, Locator or RST received (the likely one is highlighted). You can also select several words (e.g. a two-word town name).</li>
@@ -615,6 +646,19 @@
 
 <h2 id="e-mac">9. Macros and macro sets</h2>
 <p>The <b>F1–F10</b> buttons below the text field (or the <kbd>F1</kbd>–<kbd>F10</kbd> keys with the cursor in the TX field). A <b>right-click</b> on a macro edits it.</p>
+<h4>Three layers: F, Ctrl+F, Shift+F</h4>
+<ul>
+  <li>Every set has <b>30 macros</b>: <kbd>F1</kbd>–<kbd>F10</kbd>, <kbd>Ctrl</kbd>+<kbd>F1</kbd>–<kbd>F10</kbd> and <kbd>Shift</kbd>+<kbd>F1</kbd>–<kbd>F10</kbd>. E.g. <kbd>F10</kbd> = your callsign, <kbd>Ctrl</kbd>+<kbd>F10</kbd> = the correspondent's callsign.</li>
+  <li>While you hold <kbd>Ctrl</kbd> or <kbd>Shift</kbd>, the buttons show that layer's macros (blue frame = Ctrl, green = Shift). A click with the key held sends from that layer.</li>
+  <li>The small <b>F | Ctrl | Shift</b> switch next to the list shows a layer permanently, for mouse-only use.</li>
+  <li>In the editor (✎ or right-click) every layer has its own tab; <i>“Restore defaults”</i> resets only the tab shown.</li>
+</ul>
+<h4>Saving to and loading from a file</h4>
+<ul>
+  <li>In the editor, <b>⬇ Save to file</b> puts all the macros (the 3 sets, each with its F, Ctrl, Shift layers) into a file <code>macrouri\macrouri_&lt;callsign&gt;_&lt;date&gt;_&lt;time&gt;.json</code> in the working folder (no folder chosen: in Downloads).</li>
+  <li><b>⬆ Load from file</b> brings them back, after a confirmation: as a backup, on another computer, or to try macros a friend sent you.</li>
+</ul>
+<div class="warn"><kbd>Ctrl</kbd>+<kbd>F4</kbd> works by click only: from the keyboard the browser closes the tab (the page cannot stop it). <kbd>Alt</kbd>+<kbd>F</kbd>… is not used (<kbd>Alt</kbd>+<kbd>F4</kbd> closes the window).</div>
 <h4>Sets</h4>
 <p>The list left of the buttons chooses the set: <b>Normal</b> (full QSO), <b>Short QSO</b> (report + 73), <b>Contest</b>. Every set is edited and saved separately; <i>“Restore defaults”</i> resets only the current set.</p>
 <h4>Variables</h4>
@@ -657,6 +701,7 @@
   <tr><td><code>log\</code></td><td>ADIF / CSV exports and the automatic copy <code>log_complet.adi</code></td></tr>
   <tr><td><code>inregistrari\</code></td><td><b>⏺ Record</b>: the sound (.wav) + the decoded text and the settings (.txt)</td></tr>
   <tr><td><code>text\</code></td><td>Save .txt from the receive window</td></tr>
+  <tr><td><code>macrouri\</code></td><td>macros saved from the editor (⬇ Save to file), one file per save, with date and time</td></tr>
 </table>
 <p>Without a chosen folder, files go to <i>Downloads</i>. If the button shows ⚠, the browser asks for permission again: click it.</p>
 <div class="tip">Recordings are very useful for improving the decoder: when something does not decode well, record 1–2 minutes and note the conditions (weak signal, QRN, hand keying, several stations).</div>
@@ -686,6 +731,7 @@
 <h2 id="e-keys">15. Keys and gestures</h2>
 <table>
   <tr><td><kbd>F1</kbd>–<kbd>F10</kbd></td><td>the current set's macros (cursor in the TX field)</td></tr>
+  <tr><td><kbd>Ctrl</kbd> / <kbd>Shift</kbd> + <kbd>F1</kbd>–<kbd>F10</kbd></td><td>the second and third macro layers (<kbd>Ctrl</kbd>+<kbd>F4</kbd> by click only)</td></tr>
   <tr><td><kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>send the text / new line in the TX field</td></tr>
   <tr><td><kbd>Esc</kbd></td><td>stop transmitting; close menus and windows</td></tr>
   <tr><td>Double-click on a callsign</td><td>into the Callsign field + name/QTH lookup</td></tr>
@@ -696,7 +742,7 @@
 </table>
 
 <h2 id="e-about">16. About</h2>
-<p><b>CW Shack</b> v14 — a complete CW station in the browser: decoder, keyer and macros, CAT, callsign lookup, log.</p>
+<p><b>CW Shack</b> v15 — a complete CW station in the browser: decoder, keyer and macros, CAT, callsign lookup, log.</p>
 <p>Author: <b>YO6UI</b> · © 2026</p>
 <p>Free software under the <b>GNU GPL v3</b> licence (the <code>LICENSE</code> file). You may use, copy, modify and redistribute it free of charge, provided that every redistributed version stays under the same licence, with its source code available, and keeps the original author's name (<i>CW Shack — © YO6UI</i>). The program comes with no warranty.</p>
 <p>Your data (settings, log, QRZ/HamQTH passwords) stays only in this browser, on this computer; nothing is sent to the author. The app connects only to: QRZ.com / HamQTH (callsign lookup, with your account) and Open-Meteo (weather, from your locator).</p>
@@ -1233,13 +1279,37 @@ class CwDecoder {
   // together make a callsign already received clean in this QSO (or a watched one), show it whole
   _joinKnown(words) {
     const cor = this.corrector, known = w => cor.watch.has(w) || ((cor.learned.get(w) || 0) >= 1 && CALL_RE.test(w));
-    const out = [];
+    // a letter gap a bit too long reads as a word gap: D OU BL E, TEST IN G, C OP Y. Pieces that together make
+    // an ordinary word, when at least one piece is no word on its own (SO ON stays SO ON)
+    const frag = w => w.length === 1 || (!DICT.has(w) && !CALL_RE.test(w) && !cor.watch.has(w));
+    const calls = [];                          // first the known callsigns (K 6 YE D -> K6YED), so S K6YED never becomes SK 6 YE D
     for (let i = 0; i < words.length; i++) {
       let done = false;
       for (let n = Math.min(4, words.length - i); n >= 2 && !done; n--) {
         const part = words.slice(i, i + n), t = part.map(p => p.t).join('');
         if (!/^[A-Z0-9\/]+$/.test(t) || !known(t) || part.every(p => known(p.t))) continue;
-        out.push({ t, raw: part.map(p => p.raw || p.t).join(' ') }); i += n - 1; done = true;
+        calls.push({ t, raw: part.map(p => p.raw || p.t).join(' ') }); i += n - 1; done = true;
+      }
+      if (!done) calls.push(words[i]);
+    }
+    words = calls;
+    const out = [];
+    for (let i = 0; i < words.length; i++) {
+      let done = false;
+      for (let n = Math.min(5, words.length - i); n >= 2 && !done; n--) {
+        const part = words.slice(i, i + n), t = part.map(p => p.t).join('');
+        const raw = part.map(p => p.raw || p.t).join(' ');
+        if (part.every(p => /^[A-Z]+$/.test(p.t)) && part.some(p => frag(p.t)) &&
+            (t.length >= 3 ? dictLike(t) : QSO_KEYS.has(t) || t === 'WX')) { out.push({ t, raw }); i += n - 1; done = true; }   // W X -> WX
+      }
+      // single digits of one number: 5 9 9 -> 599, 5 0 0 -> 500 (6 digits: two numbers, 5 9 9 5 9 9)
+      if (!done && /^[0-9]$/.test(words[i].t)) {
+        let L = 1; while (i + L < words.length && L < 7 && /^[0-9]$/.test(words[i + L].t)) L++;
+        if (L === 3 || L === 4 || L === 6) {
+          const g = L === 6 ? 3 : L;
+          for (let k = 0; k < L; k += g) { const part = words.slice(i + k, i + k + g); out.push({ t: part.map(p => p.t).join(''), raw: part.map(p => p.raw || p.t).join(' ') }); }
+          i += L - 1; done = true;
+        }
       }
       if (!done) out.push(words[i]);
     }
@@ -1527,7 +1597,11 @@ const CW_WORDS = ('CQ DE K KN BK R RR RST UR UFB FB OM OB YL XYL QSO QSL QTH QRZ
   'CONTEST QRA TO IS IN ON OK SN TEST NW NIL UP DN DOWN ZONE ITU CQZ CALL GUD VY VERY NICE MUCH ON AT AS WL WILL BEST GOOD LUCK LUK MSG ' +
   'NA EU AS AF OC SA JA VK ZL LP SP GP PSE QSP QTC QRK QRI QSA QSD QSG QSM QSN QSU QSV QSW QSX QSZ QTA QTB QTC QTX QUM QSS PSE AGN AA AB NO YES CUAGN FB DSW SPB VY 73S').split(/\s+/);
 const EN_WORDS = 'ABLE ABOUT ABOVE ACT ADD AFTER AGAIN AGAINST AGO AIR ALL ALSO ALWAYS AMATEUR AMONG AMP AMPLIFIER AN AND ANIMAL ANSWER ANTENNA ANTENNAS ANY APPEAR ARE AREA AS ASK AT BACK BAND BANDS BASE BATTERY BE BEAM BEAUTY BEEN BEFORE BEGAN BEGIN BEHIND BEST BETTER BETWEEN BIG BIRD BLACK BLANKER BLUE BOAT BODY BOOK BOTH BOX BOY BRING BROUGHT BUG BUILD BUILDING BUILT BUSY BUT BY CALL CALLED CALLING CAME CAN CAR CARE CARRY CAT CAUSE CENTER CERTAIN CHANGE CHECK CHILDREN CITY CLASS CLEAR CLOSE CLOUDY CLUB COAX CODE COLD COLOR COME COMMON COMPLETE CONDITIONS CONTACT CONTACTS CONTAIN COPY CORRECT COULD COUNTRY COURSE COVER CRAFT CROSS CRY CUT CW DARK DAUGHTER DAY DECIDE DEEP DEGREES DEVELOP DID DIFFER DIPOLE DIRECT DISTANT DO DOES DOG DONE DONT DOOR DOWN DRAW DRIVE DRY DURING EACH EARLY EARTH EASE EAST EAT ELECTRONICS END ENGINEER ENOUGH EQUATE EVEN EVER EVERY EXAMPLE EYE FACE FACT FADING FALL FAMILY FAR FARM FAST FATHER FEEL FEET FEW FIELD FIGURE FILL FILTER FILTERS FINAL FIND FINE FIRE FIRST FISH FIVE FLY FOLLOW FOOD FOOT FOR FORCE FORM FOUND FOUR FREE FRIEND FROM FRONT FULL GAME GAVE GET GIRL GIVE GO GOLD GOOD GOT GOVERN GREAT GREEN GROUND GROUP GROW HAD HALF HAM HAMS HAND HAPPEN HARD HAS HAVE HEAD HEAR HEARD HEAT HELP HER HERE HF HIGH HIM HIS HOBBY HOLD HOME HOMEBREW HORSE HOT HOUR HOUSE HOW HUNDRED IDEA IF IN INCH INTEREST INVERTED IS ISLAND IT JUST KEEP KEY KEYER KIND KING KIT KNEW KNOW LAND LANGUAGE LARGE LAST LATE LAUGH LAY LEAD LEARN LEAVE LEFT LESS LET LETTER LICENSED LIFE LIGHT LIKE LINE LIST LISTEN LISTENING LITTLE LIVE LONG LOOK LOOP LOUD LOVE LOW MACHINE MADE MAIN MAKE MAN MANY MAP MARK MAY ME MEAN MEASURE MEET MEETING MEMBER MEN METERS MIGHT MILE MIND MINUTE MISS MONEY MOON MORE MORNING MORSE MOST MOTHER MOUNTAIN MOVE MUCH MULTIPLY MUSIC MUST MY NAME NEAR NEED NET NEVER NEW NEXT NICE NIGHT NO NOISE NORTH NOTE NOTHING NOTICE NOUN NOW NUMBER NUMERAL OBJECT OCEAN OF OFF OFTEN OH OLD ON ONCE ONE ONLY OPEN OPERATING OPERATOR OR ORDER OTHER OUR OUT OVER OWN PADDLE PAGE PAINT PAPER PART PASS PATTERN PEOPLE PERSON PICTURE PIECE PLACE PLAIN PLAN PLANE PLANT PLAY PLEASE POINT PORT POSE POSSIBLE POUND POWER PRESS PROBLEM PRODUCE PRODUCT PROJECT PROPAGATION PULL PUT QRP QSB QUESTION QUICK RADIO RAIN RAINY RAN REACH READ READY REAL RECEIVER RECEIVING RECORD RED REMEMBER REST RETIRED RIG RIGHT RIGS RIVER ROAD ROCK ROOM ROUND RULE RUN SAID SAME SAW SAY SCHOOL SCIENCE SEA SECOND SEE SEEM SELF SENDING SENT SENTENCE SERVE SET SEVERAL SHAPE SHE SHIP SHORT SHOULD SHOW SIDE SIGNAL SIGNALS SIMPLE SINCE SING SIX SKIP SLOW SMALL SNOW SO SOLAR SOLID SOME SON SONG SOON SOUND SOUTH SPACE SPECIAL SPEED SPELL STAND STAR START STATE STATION STAY STEAD STEP STILL STOOD STOP STORY STRAIGHT STRAIGHTKEY STREET STRONG STUDY SUCH SUN SUNNY SUPPLY SURE SURFACE SWR SYSTEM TABLE TAIL TAKE TALK TEACH TELL TEN TEST THAN THANK THANKS THAT THE THEIR THEM THEN THERE THESE THEY THING THINK THIS THOSE THOUGH THOUGHT THOUSAND THREE THROUGH TIME TIRE TO TOGETHER TOLD TOO TOOK TOP TOWARD TOWER TOWN TRANSCEIVER TRANSMITTER TRAVEL TREE TRUE TRY TUBE TUBES TUNER TURN TWO UHF UNDER UNTIL UP US USE USUAL VEE VERB VERTICAL VERY VHF VOICE WAIT WALK WANT WAR WARM WAS WATCH WATER WATTS WAY WE WEAK WEATHER WEEK WELL WENT WERE WEST WHAT WHEEL WHEN WHERE WHICH WHILE WHITE WHO WHOLE WHY WIFE WILL WIND WINDY WIRE WITH WONDER WOOD WORD WORK WORKED WORLD WOULD WPM WRITE YAGI YEAR YEARS YES YOU YOUNG YOUR'.split(' ');
-const DICT = new Set(CW_WORDS.concat(EN_WORDS).filter(w => w.length > 1 || 'KR'.includes(w)));
+const DICT = new Set(CW_WORDS.concat(EN_WORDS, ('DOUBLE SOLDER SOLDERING JOB HAPPY ENJOY HOPE TESTING WORKING GETTING USING RUNNING ' +
+  'COPYING TRYING HAVING MAKING GOING LIVING RETIRED').split(' ')).filter(w => w.length > 1 || 'KR'.includes(w)));
+// a dictionary word or the plural of an English one: BUILDS, WATTS, CONTACTS (not UFBS: abbreviations take no S)
+const EN_SET = new Set(EN_WORDS);
+const dictLike = w => DICT.has(w) || (w.length >= 4 && /S$/.test(w) && EN_SET.has(w.slice(0, -1)));
 const CALL_RE = /^(?:[A-Z0-9]{1,4}\/)?(?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9]{1,2}[A-Z]{1,4}(?:\/(?:P|M|MM|AM|QRP|[0-9]|[A-Z]{1,2}[0-9]?))?$/;
 const RST_RE = /^[1-5][1-9N][1-9N]$/;
 const QSO_KEYS = new Set('CQ DX NA EU AS AF OC SA DE UR RST QTH NAME OP TNX TU FB BK ES 5NN 599 73 KN PSE AGN HR WX RIG ANT PWR GM GE GA GL HW SK AR BT FER QSL QRZ'.split(' '));
@@ -1538,6 +1612,7 @@ class CwCorrector {
   wordScore(w) {
     if (!w) return -0.5;
     if (w.includes('*')) return -3 * (w.split('*').length - 1);
+    if (/[ÁÄÖÜÉÑ]/.test(w)) return -2;          // accented letters: not sent in ham CW, so no correction should make one
     if (this.watch.has(w)) return 4;
     if ((this.learned.get(w) || 0) >= 1) return 3.5;
     if (DICT.has(w)) return w.length === 1 ? 1.5 : 3;
@@ -1645,13 +1720,27 @@ class CwCorrector {
       const idx = [];
       for (let i = start; i < end; i++) if (els[i].t === 'm' || els[i].k === 'e') idx.push(i); else return;
       const code = idx.filter(i => els[i].t === 'm').map(i => els[i].s).join('');
-      if (code.length < 2 || MORSE[code]) return;
+      // an accented letter (Á .--.- Ä .-.- Ö ---. Ü ..-- É ..-.. Ñ --.--) is almost never sent in ham CW: it is
+      // two letters run together (W+A in 500ÁTTS) -> split it too, but only into two plain letters/digits
+      const acc = /^[ÁÄÖÜÉÑ]$/.test(MORSE[code] || '');
+      if (code.length < 2 || (MORSE[code] && !acc)) return;
+      const ok = acc ? s => /^[A-Z0-9]$/.test(MORSE[s] || '') : s => MORSE[s];
       let best = -1, bc = 1e9;
+      const cands = [];
       for (const i of idx) {
         if (els[i].t !== 'g') continue;
         let a = '', b = '';
         for (const j of idx) if (els[j].t === 'm') { if (j < i) a += els[j].s; else b += els[j].s; }
-        if (MORSE[a] && MORSE[b] && els[i].c < bc) { bc = els[i].c; best = i; }   // c: how sure "element gap" was
+        if (ok(a) && ok(b)) cands.push(i);
+        if (ok(a) && ok(b) && els[i].c < bc) { bc = els[i].c; best = i; }   // c: how sure "element gap" was
+      }
+      // accented: rather the split that makes an ordinary word (0ÁTTS -> 0WATTS, not 0AKTTS)
+      if (acc && cands.length > 1) {
+        for (const i of cands.sort((p, q) => els[p].c - els[q].c)) {
+          const x = (out || els).map(e => Object.assign({}, e)); x[i].k = 'c';
+          const w = CwCorrector.decode(x, true).join(' ');
+          if ((w.match(/[A-Z]{3,}/g) || []).some(dictLike)) { best = i; break; }
+        }
       }
       if (best < 0) return;
       out = out || els.map(e => Object.assign({}, e));
@@ -1826,8 +1915,194 @@ const store = { get(k, d) { try { const v = localStorage.getItem('cwdec.' + k); 
 // ---------- language: Romanian / English ----------
 // Messages made in the code: L('ro', 'en'). The fixed texts of the page (labels, buttons, tooltips, placeholders)
 // are written in Romanian and swapped through I18N; the way back uses the reverse table, so a switch never needs a reload.
-let lang = store.get('lang', null) || ((navigator.language || '').toLowerCase().startsWith('ro') ? 'ro' : 'en');
-const L = (ro, en) => lang === 'en' ? en : ro;
+// Hungarian (2026-11-30): a table keyed by the ENGLISH text, for the page and for L(). Whatever is missing here
+// (texts not sure enough in Hungarian, texts built with variables) shows in English. The manual stays English.
+// L(ro, en, hu): a 3rd argument gives the Hungarian of a text built with variables.
+const LANGS = ['ro', 'en', 'hu'];
+let lang = store.get('lang', null) || (() => { const n = (navigator.language || '').toLowerCase().slice(0, 2); return n === 'ro' || n === 'hu' ? n : 'en'; })();
+if (!LANGS.includes(lang)) lang = 'en';
+const L = (ro, en, hu) => lang === 'ro' ? ro : lang === 'hu' ? (hu !== undefined ? hu : HU[en] !== undefined ? HU[en] : en) : en;
+const HU = {
+  // ---- page: buttons, labels, tooltips (the English side of I18N)
+  'Start / stop listening to the sound card (the input is chosen in the Audio menu)': 'A hangkártya hallgatásának indítása / leállítása (a bemenet az Audio menüben választható)',
+  '▶ Start': '▶ Indítás', '■ Stop': '■ Leállítás',
+  'Take the sound from another browser tab (e.g. WebSDR)': 'A hang átvétele egy másik böngészőlapról (pl. WebSDR)',
+  '🌐 Tab audio (WebSDR)': '🌐 Böngészőlap hangja (WebSDR)',
+  'Record the input sound (.wav) and the decoded text (.txt) for analysis': 'A bemenő hang (.wav) és a dekódolt szöveg (.txt) rögzítése elemzéshez',
+  '⏺ Record': '⏺ Felvétel',
+  'User and setup manual': 'Használati és beállítási útmutató (angolul)', '❓ Help': '❓ Súgó',
+  'Decoding': 'Dekódolás', 'Station': 'Állomás', 'Tone frequency (Hz)': 'Hangfrekvencia (Hz)',
+  '🔍 Find the strongest signal': '🔍 A legerősebb jel keresése', 'AFC (frequency tracking)': 'AFC (frekvenciakövetés)',
+  'QSO partners usually transmit on the same frequency and this is NOT needed. Turn it on only if the partner is heard on another tone: when the decoded station is silent for over 1 s and another one starts within ±120 Hz, the decoder moves to it. Careful: it may also jump to an unrelated station nearby.':
+    'A QSO-partnerek általában ugyanazon a frekvencián adnak, ezért erre NINCS szükség. Csak akkor kapcsold be, ha a partner más hangmagasságon szól: ha a dekódolt állomás 1 s-nál tovább hallgat, és ±120 Hz-en belül egy másik kezd adni, a dekóder átvált rá. Vigyázat: egy közeli, idegen állomásra is átugorhat.',
+  'QSO partner on another tone (follow it, ±120 Hz)': 'A QSO-partner más hangon (követés, ±120 Hz)',
+  'Detection': 'Érzékelés',
+  'Weak signal: 50–80 Hz. Strong signal with short gaps between elements: 80–100 Hz.': 'Gyenge jel: 50–80 Hz. Erős jel rövid elemközökkel: 80–100 Hz.',
+  'Filter width (Hz)': 'Szűrőszélesség (Hz)',
+  'Letters are shown only if the spectrum shows a signal on the decoded frequency (against the noise around it). Cuts letters made up from noise when the receiver / WebSDR AGC raises the noise. 0 = off.':
+    'A betűk csak akkor jelennek meg, ha a spektrumban jel látszik a dekódolt frekvencián (a környező zajhoz képest). Kiszűri a zajból keletkező betűket, amikor a vevő / WebSDR AGC-je felhúzza a zajt. 0 = ki.',
+  'Spectral squelch (dB)': 'Spektrális zajzár (dB)', 'Threshold position (%)': 'Küszöb helyzete (%)',
+  'Fixed speed (0 = auto)': 'Rögzített sebesség (0 = auto)', '↺ Reset the speed estimate': '↺ Sebességbecslés újraindítása',
+  'Correction': 'Javítás',
+  "After every word, the decoder re-decodes the whole current line with what it has learned meanwhile about the operator's rhythm (dits, dahs, gaps). The first words, decoded wrongly while it was still learning, correct themselves.":
+    'Minden befejezett szó után a dekóder az egész aktuális sort újra dekódolja azzal, amit közben megtanult az operátor ritmusáról (pontok, vonások, szünetek). Az első szavak, amelyeket még tanulás közben rosszul dekódolt, maguktól kijavulnak.',
+  'Re-decode the line in hindsight': 'A sor utólagos újradekódolása',
+  'Corrects uncertain elements towards known words and splits run-together words: UR5NN5NNBK → UR 5NN 5NN BK, CQDEYO6ABC → CQ DE YO6ABC. Corrected words are shown in green; hover over them to see what was received.':
+    'A bizonytalan elemeket ismert szavak felé javítja, és szétválasztja az egybeírt szavakat: UR5NN5NNBK → UR 5NN 5NN BK, CQDEYO6ABC → CQ DE YO6ABC. A javított szavak zölden jelennek meg; vidd rájuk az egeret, és látod, mi érkezett valójában.',
+  'Dictionary-based correction': 'Szótár alapú javítás',
+  'Watched callsigns, e.g. YO6ABC YO2XYZ': 'Figyelt hívójelek, pl. YO6ABC YO2XYZ',
+  'UTC time at every new line': 'UTC idő minden új sornál',
+  'On a waterfall click, a typed frequency or “Find the strongest signal”': 'Vízesésre kattintáskor, beírt frekvenciánál vagy „A legerősebb jel keresése” esetén',
+  'clear the text when tuning to another station by hand': 'a szöveg törlése, ha kézzel másik állomásra hangolsz',
+  'When the operator starts a general call (CQ) in the middle of a line, the call moves to a new line. CQ CQ CQ stay together.': 'Ha az operátor egy sor közepén általános hívást (CQ) kezd, a hívás új sorba kerül. A CQ CQ CQ együtt marad.',
+  'new line at CQ': 'új sor CQ-nál',
+  'After a pause (change of over), the first elements of the new over are compared with the previous over: tone, speed, style (dah/dit ratio) and level. If it is another station, its whole over goes to a new line. Works best when the two stations differ in tone (≥ 10 Hz) or speed (≥ 20 %).':
+    'Szünet (adásváltás) után az új adás első jeleit összeveti az előző adással: hangmagasság, sebesség, stílus (vonás/pont arány) és szint. Ha másik állomásról van szó, a teljes adása új sorba kerül. Akkor működik a legjobban, ha a két állomás hangmagassága (≥ 10 Hz) vagy sebessége (≥ 20 %) eltér.',
+  'new line when another station transmits': 'új sor, ha másik állomás ad',
+  'Span': 'Tartomány', '±300 Hz around the station': '±300 Hz az állomás körül', '±150 Hz around the station': '±150 Hz az állomás körül',
+  'Black level': 'Feketeszint', 'Restore the default levels': 'Az alapértelmezett szintek visszaállítása', 'Default levels': 'Alapértelmezett szintek',
+  'show the signal envelope (below the waterfall)': 'a jel burkolójának megjelenítése (a vízesés alatt)',
+  'Top: spectrum (yellow line = decoded frequency, band = filter width). Envelope: the signal, the threshold (orange) and the detected key.': 'Fent: spektrum (sárga vonal = dekódolt frekvencia, sáv = szűrőszélesség). Burkoló: a jel, a küszöb (narancs) és az érzékelt billentyűzés.',
+  'Input': 'Bemenet', 'Sound card input': 'Hangkártya-bemenet', 'Default input': 'Alapértelmezett bemenet',
+  'Input gain (dB)': 'Bemeneti erősítés (dB)',
+  'Amplifies or attenuates the input sound before the decoder (sound card, WebSDR tab or file), without touching the Windows volume. The level meter at the top should stay green–yellow; red = too loud. Quick adjustment: the mouse wheel over the level meter. Double-click: 0 dB.':
+    'A bemenő hangot erősíti vagy csillapítja a dekóder előtt (hangkártya, WebSDR-lap vagy fájl), a Windows hangerejének állítása nélkül. A fenti szintjelző a zöld–sárga tartományban maradjon; piros = túl hangos. Gyors állítás: egérgörgő a szintjelzőn. Dupla kattintás: 0 dB.',
+  'Listening (DSP filters)': 'Hallgatás (DSP-szűrők)',
+  "Plays the signal through the filters below on the speakers. When a tab is captured, the WebSDR tab's own sound is muted automatically so you don't hear it twice.": 'A lenti szűrőkön átvezetett jelet a hangszóróra küldi. Böngészőlap átvételekor a WebSDR-lap saját hangja automatikusan elnémul, hogy ne halld kétszer.',
+  '🔊 Listen to the filtered signal': '🔊 A szűrt jel hallgatása', 'Volume': 'Hangerő',
+  'Band-pass filter, centred automatically on the decoded frequency.': 'Sáváteresztő szűrő, automatikusan a dekódolt frekvenciára középre állítva.', 'Band-pass filter': 'Sáváteresztő szűrő',
+  'Spectral noise reduction (estimates the background noise and attenuates it; also removes steady carriers).': 'Spektrális zajcsökkentés (megbecsüli és csillapítja a háttérzajt; az állandó vivőket is eltávolítja).',
+  'Noise reduction': 'Zajcsökkentés', 'Reduction strength (dB)': 'Csökkentés erőssége (dB)',
+  'Usually does NOT help: the decoder does its own optimal filtering, and the noise reduction distorts fading. The band-pass may help a little with very weak signals and QRM.': 'Általában NEM segít: a dekóder maga végzi az optimális szűrést, a zajcsökkentés pedig torzítja a fadinget. A sáváteresztő kicsit segíthet nagyon gyenge jeleknél és QRM-nél.',
+  'Decoder uses the filtered signal': 'A dekóder a szűrt jelet használja', 'Audio file': 'Hangfájl', 'play on the speakers': 'lejátszás a hangszórón',
+  'Test generator': 'Tesztgenerátor', 'Speed WPM': 'Sebesség WPM', 'S/N in 2.5 kHz (dB)': 'S/N 2,5 kHz-en (dB)', 'Hand keying (%)': 'Kézi billentyűzés (%)',
+  'QRM (another station at +200 Hz)': 'QRM (másik állomás +200 Hz-en)', 'QRN (impulses)': 'QRN (impulzusok)', '▶ Generate and decode': '▶ Generálás és dekódolás',
+  'My station': 'Saját állomás', 'Callsign': 'Hívójel', 'Name': 'Név', 'Also used for the automatic weather': 'Az automatikus időjáráshoz is ezt használja',
+  '{RIG} in macros': '{RIG} a makrókban', 'Rig (RIG)': 'Rádió (RIG)', '{PWR} in macros (number only)': '{PWR} a makrókban (csak a szám)', 'Power (W)': 'Teljesítmény (W)',
+  '{ANT} in macros': '{ANT} a makrókban', 'Antenna': 'Antenna',
+  '{WX} in macros. Automatic: the current weather at your locator, from Open-Meteo (updated every 30 minutes). You can also type it.': '{WX} a makrókban. Automatikus: az aktuális időjárás a lokátorodnál, az Open-Meteótól (30 percenként frissül). Kézzel is beírhatod.',
+  'Weather (WX)': 'Időjárás (WX)', 'Get the weather now': 'Időjárás lekérése most', 'automatic weather, from the locator': 'automatikus időjárás a lokátor alapján',
+  'Keying': 'Billentyűzés', 'No port — audio tone only': 'Nincs port — csak hangjel', 'Serial port: key on DTR': 'Soros port: billentyűzés DTR-en',
+  'Serial port: key on RTS': 'Soros port: billentyűzés RTS-en', "CAT: the rig's keyer (Yaesu, memory 1)": 'CAT: a rádió keyere (Yaesu, 1. memória)',
+  "Choose the COM port of the keying interface (or the rig's virtual port, e.g. IC-7300 “USB Keying (CW)”)": 'Válaszd ki a billentyűző interfész COM-portját (vagy a rádió virtuális portját, pl. IC-7300 „USB Keying (CW)”)',
+  '🔌 Connect serial port': '🔌 Soros port csatlakoztatása', '⏏ Disconnect serial port': '⏏ Soros port leválasztása', 'not connected': 'nincs csatlakoztatva',
+  'For interfaces that key when the line is at logic 0.': 'Olyan interfészekhez, amelyek logikai 0 szintnél billentyűznek.', 'inverted lines (active low)': 'invertált vonalak (aktív alacsony)',
+  "The transmitter is switched to transmit (PTT) on the port's other line (RTS if the key is on DTR and vice versa), shortly before the first element.": 'Az adó a port másik vonalán kapcsol adásra (PTT) – RTS, ha a billentyűzés DTR-en van, és fordítva –, röviddel az első jel előtt.',
+  'PTT on the other line': 'PTT a másik vonalon', 'Audio tone': 'Hangjel',
+  'The CW tone made by the computer: for practice, as sidetone, or sent to the rig through an audio interface (rig in USB/LSB or audio CW mode).': 'A számítógép által előállított CW-hang: gyakorláshoz, belehallgatásként, vagy audio interfészen át a rádióra küldve (a rádió USB/LSB vagy audio CW módban).',
+  'generate tone': 'hang generálása', 'Tone volume': 'A hang hangereje',
+  'The sound card the tone goes out on (headphones or the audio interface to the rig).': 'A hangkártya, amelyen a hang kimegy (fejhallgató vagy a rádió felé menő audio interfész).', 'Default audio output': 'Alapértelmezett hangkimenet',
+  'CAT (Yaesu FT-991A and others)': 'CAT (Yaesu FT-991A és mások)',
+  "The speed must match the rig's CAT RATE menu (FT-991A: 4800 by default).": 'A sebességnek egyeznie kell a rádió CAT RATE menüjével (FT-991A: alapértelmezés 4800).',
+  "Choose the rig's “Enhanced COM Port” (the “Standard” one is for keying)": 'Válaszd a rádió „Enhanced COM Port” portját (a „Standard” a billentyűzéshez való)',
+  '🔌 Connect CAT': '🔌 CAT csatlakoztatása', '⏏ Disconnect CAT': '⏏ CAT leválasztása', 'write the frequency in the text when it changes': 'a frekvencia beírása a szövegbe, ha változik',
+  'If the rig ends up in another mode (e.g. after a band change), after ~2 s it is switched back to CW (CW-U or CW-L, whichever was used last). Untick to listen to SSB. Before any transmission the rig is switched to CW anyway.':
+    'Ha a rádió más módba kerül (pl. sávváltás után), kb. 2 s múlva visszakapcsol CW-re (CW-U vagy CW-L, amelyiket utoljára használtad). Vedd ki a pipát, ha SSB-t akarsz hallgatni. Minden adás előtt a rádió úgyis CW-re kapcsol.',
+  'keep the rig in CW mode (also after a band change)': 'a rádió CW módban tartása (sávváltás után is)',
+  'On a band change: below 10 MHz (160, 80, 60, 40 m) CW-L, above 10 MHz CW-U. On the same band, if you choose the other one yourself, it stays as you chose.': 'Sávváltáskor: 10 MHz alatt (160, 80, 60, 40 m) CW-L, 10 MHz felett CW-U. Ugyanazon a sávon, ha magad választod a másikat, úgy marad.',
+  'CW-L below 10 MHz, CW-U above': 'CW-L 10 MHz alatt, CW-U felette', 'Callsign lookup (name, QTH)': 'Hívójel-keresés (név, QTH)', 'Off': 'Ki',
+  'QRZ.com (account; without an XML subscription: limited data)': 'QRZ.com (fiók; XML-előfizetés nélkül korlátozott adatok)', 'HamQTH.com (free account)': 'HamQTH.com (ingyenes fiók)',
+  'Username': 'Felhasználónév', 'Password': 'Jelszó', 'Test login': 'Bejelentkezés ellenőrzése',
+  'On a double-click on a callsign (or after typing it in the “Callsign” field), the name and QTH fill in by themselves. The password stays only in this browser, on this computer.': 'Egy hívójelre duplán kattintva (vagy a „Hívójel” mezőbe írás után) a név és a QTH magától kitöltődik. A jelszó csak ebben a böngészőben marad, ezen a számítógépen.',
+  'Other': 'Egyéb', 'write the sent text in the receive window': 'az adott szöveg kiírása a vételi ablakba',
+  'When you send a macro containing <SK> (e.g. 73), the QSO goes into the log by itself. If the same callsign was logged within the last 30 minutes, the existing line is updated (not duplicated).': 'Ha <SK>-t tartalmazó makrót küldesz (pl. 73), a QSO magától bekerül a naplóba. Ha ugyanazt a hívójelet az elmúlt 30 percben már naplóztad, a meglévő sor frissül (nem duplázódik).',
+  'log automatically on the macro with <SK>': 'automatikus naplózás <SK>-t tartalmazó makrónál', '✎ Edit macros': '✎ Makrók szerkesztése',
+  'Keys (with the cursor in the TX field): F1–F10, Ctrl+F1–F10 and Shift+F1–F10 macros, Esc stops transmitting. A double-click on a callsign in the received text puts it in the “Callsign” field. A right-click on a macro edits it.': 'Billentyűk (a kurzor a TX mezőben): F1–F10, Ctrl+F1–F10 és Shift+F1–F10 makrók, az Esc leállítja az adást. A vett szövegben egy hívójelre duplán kattintva az a „Hívójel” mezőbe kerül. Jobb kattintás egy makrón: szerkesztés.',
+  'Frequency and mode read from the rig (CAT)': 'A rádióból kiolvasott frekvencia és mód (CAT)', 'Input level': 'Bemeneti szint', 'Stopped': 'Leállítva',
+  'Click on a signal to tune': 'Kattints egy jelre a hangoláshoz', 'Frequency': 'Frekvencia', 'Dah/dit ratio': 'Vonás/pont arány', 'Dah/dit': 'Vonás/pont',
+  'Breaks in the audio stream (digital silence > 80 ms), usually from the WebSDR / internet. Whatever falls into them cannot be decoded.': 'Kiesések a hangfolyamban (digitális csend > 80 ms), általában a WebSDR / internet miatt. Ami ezekbe esik, nem dekódolható.',
+  'Audio gaps': 'Hangkiesések', 'Last character received': 'Utolsó vett jel', 'Char': 'Jel',
+  "A double-click on a callsign puts it in the TX panel's “Callsign” field": 'Egy hívójelre duplán kattintva az a TX panel „Hívójel” mezőjébe kerül',
+  'Clear': 'Törlés', 'Copy': 'Másolás', 'Save .txt': 'Mentés .txt', 'Rows': 'Sorok', 'Letters': 'Betűk',
+  'Red = key down, yellow = transmitting (PTT)': 'Piros = lenyomott billentyű, sárga = adás (PTT)',
+  "The correspondent's callsign ({CALL} in macros)": 'A partner hívójele ({CALL} a makrókban)', '{NAME} in macros': '{NAME} a makrókban', '{QTH} in macros': '{QTH} a makrókban',
+  "The correspondent's QTH locator ({LOC} in macros)": 'A partner QTH-lokátora ({LOC} a makrókban)',
+  'RST sent: {RST} in macros. The digit 9 is sent as N: 599 → 5NN, 579 → 57N': 'Adott RST: {RST} a makrókban. A 9-es számjegy N-ként megy ki: 599 → 5NN, 579 → 57N',
+  'RST received from the correspondent (goes into the log). 5NN becomes 599 by itself. Right-click on the report in the received text → RST received.': 'A partnertől kapott RST (bekerül a naplóba). Az 5NN magától 599 lesz. Jobb kattintás a riporton a vett szövegben → Kapott RST.',
+  'Put the QSO in the log (callsign, name, QTH, locator, RST, the rig frequency)': 'A QSO naplózása (hívójel, név, QTH, lokátor, RST, a rádió frekvenciája)',
+  'Clear the callsign and name (new QSO)': 'Hívójel és név törlése (új QSO)',
+  "Sending speed. 0 = auto: the correspondent's speed (measured by the decoder, rounded, between 12 and 35 WPM), fixed at the start of each over": 'Adási sebesség. 0 = auto: a partner sebessége (a dekóder méri, kerekítve, 12 és 35 WPM között), minden adás elején rögzítve',
+  'On Enter: type, correct, then Enter sends the line. Live: every letter goes out at once (Backspace deletes only what has not gone yet).': 'Enterre: írsz, javítasz, majd az Enter elküldi a sort. Azonnal: minden betű rögtön kimegy (a Backspace csak azt törli, ami még nem ment ki).',
+  'send on Enter': 'küldés Enterre', 'send live': 'küldés azonnal',
+  'CAT: the rig tunes itself to the CW signal in the filter (CW AUTO ZERO IN)': 'CAT: a rádió magától ráhangol a szűrőben lévő CW-jelre (CW AUTO ZERO IN)',
+  'Continuous carrier for tuning (stops by itself after 10 s)': 'Folyamatos vivő hangoláshoz (10 s után magától leáll)',
+  'Stop transmitting and drop what is left to send (Esc)': 'Az adás leállítása és a még el nem küldött szöveg elvetése (Esc)',
+  'Type the text to send here… Enter = send, Shift+Enter = new line. Prosigns: = + <BT> <AR> <SK> <KN>': 'Ide írd az adandó szöveget… Enter = küldés, Shift+Enter = új sor. Prosignok: = + <BT> <AR> <SK> <KN>',
+  'search callsign / name…': 'hívójel / név keresése…',
+  'Save the whole log as an ADIF file (.adi), for import into another logger, LoTW, eQSL, ClubLog': 'A teljes napló mentése ADIF fájlba (.adi), más naplóprogramba, LoTW-be, eQSL-be, ClubLogba való importáláshoz',
+  'Save the log as a table (.csv) for Excel': 'A napló mentése táblázatként (.csv) Excelhez',
+  'Add QSOs from an ADIF file to the log (those already there are not duplicated)': 'QSO-k hozzáadása a naplóhoz ADIF fájlból (a már meglévők nem duplázódnak)',
+  'Date': 'Dátum', 'Band': 'Sáv', 'Mode': 'Mód', 'Sent': 'Adott', 'Rcvd': 'Kapott', 'Note': 'Megjegyzés',
+  'No QSOs yet. At the end of a QSO press 📒 Log (or send the 73 macro with <SK>, which logs by itself).': 'Még nincs QSO. Az összeköttetés végén nyomd meg a 📒 Log gombot (vagy küldd el a 73-as makrót <SK>-val, az magától naplóz).',
+  'TX macros': 'TX makrók',
+  "Variables: {MYCALL} {MYNAME} {MYQTH} {CALL} {NAME} {QTH} {LOC} {RST} {GREET} (GM/GA/GE by the correspondent's time) {RIG} {PWR} {ANT} {WX} · {NR} contest number (001) · {LOG} puts the QSO in the log (not sent)":
+    'Változók: {MYCALL} {MYNAME} {MYQTH} {CALL} {NAME} {QTH} {LOC} {RST} {GREET} (GM/GA/GE a partner helyi ideje szerint) {RIG} {PWR} {ANT} {WX} · {NR} versenyszám (001) · {LOG} naplózza a QSO-t (nem megy ki adásba)',
+  'Restore defaults': 'Alapértelmezések visszaállítása',
+  'Save all macros (the 3 sets, with the F, Ctrl, Shift layers) to a file in the macrouri\\ folder (a backup, or for another computer)': 'Az összes makró mentése fájlba (a 3 készlet az F, Ctrl, Shift rétegekkel) a macrouri\\ mappába (biztonsági mentés vagy másik számítógéphez)',
+  '⬇ Save to file': '⬇ Mentés fájlba',
+  'Load the macros from a file saved before (replaces the macros of the sets in the file)': 'Makrók betöltése egy korábban mentett fájlból (lecseréli a fájlban szereplő készletek makróit)',
+  '⬆ Load from file': '⬆ Betöltés fájlból', 'Cancel': 'Mégse', 'Save': 'Mentés', 'Close (Esc)': 'Bezárás (Esc)',
+  // ---- messages made by the code: L('ro', 'en')
+  'received: ': 'vett: ', 'Saved: ': 'Mentve: ', ' (in Downloads)': ' (a Letöltések mappában)', 'Input ': 'Bemenet ', 'Output ': 'Kimenet ',
+  '⏹ Stop tab sharing': '⏹ Lapmegosztás leállítása', 'Stop capturing the tab sound': 'A böngészőlap hangjának átvétele leáll',
+  'Cannot open the audio input: ': 'A hangbemenet nem nyitható meg: ', 'Listening to the sound card (': 'Hangkártya hallgatása (',
+  'This browser cannot capture a tab. Use Chrome or Edge.': 'Ez a böngésző nem tud böngészőlapot átvenni. Használj Chrome-ot vagy Edge-et.',
+  'Capture cancelled (': 'Átvétel megszakítva (', 'Tab capture stopped': 'A böngészőlap átvétele leállt', 'Listening to tab: ': 'Böngészőlap hallgatása: ',
+  'Full screen not allowed: ': 'A teljes képernyő nem engedélyezett: ', '⛶ Exit full screen': '⛶ Kilépés a teljes képernyőből', '⛶ Full screen': '⛶ Teljes képernyő',
+  'Tab sharing stopped': 'A lapmegosztás leállt', 'Done: ': 'Kész: ', 'Decoding: ': 'Dekódolás: ', 'Cannot read the file: ': 'A fájl nem olvasható: ',
+  '⏹ Stop recording': '⏹ Felvétel leállítása',
+  'Choose the working folder (e.g. Documents\\CW Shack). Until then files go to Downloads.': 'Válaszd ki a munkamappát (pl. Dokumentumok\\CW Shack). Addig a mentések a Letöltések mappába kerülnek.',
+  'This browser cannot choose a folder (works in Chrome / Edge). Files stay in Downloads.': 'Ez a böngésző nem tud mappát választani (Chrome / Edge alatt működik). A mentések a Letöltések mappában maradnak.',
+  '.wav and .txt': '.wav és .txt', ' (in the Downloads folder; choose the 📁 working folder)': ' (a Letöltések mappában; válaszd ki a 📁 munkamappát)',
+  'Start a source first (sound card, WebSDR tab or file), then record.': 'Előbb indíts el egy forrást (hangkártya, WebSDR-lap vagy fájl), aztán rögzíts.',
+  'port error: ': 'porthiba: ', 'Audio output: ': 'Hangkimenet: ', ' [stopped]': ' [leállítva]', 'TUNE — carrier': 'TUNE — vivő', 'not transmitting': 'nincs adás',
+  "Tune does not work over CAT: use the rig's TUNE button / AM mode.": 'A Tune nem működik CAT-on át: használd a rádió TUNE gombját / AM módját.',
+  'This browser has no access to serial ports (use Chrome or Edge).': 'Ez a böngésző nem fér hozzá a soros portokhoz (használj Chrome-ot vagy Edge-et).',
+  'no port chosen': 'nincs port kiválasztva', 'This is the CAT port. For keying choose the other port (Standard).': 'Ez a CAT-port. A billentyűzéshez válaszd a másik portot (Standard).',
+  'connected': 'csatlakoztatva', 'cannot open the port: ': 'a port nem nyitható meg: ', 'Serial port lost!': 'A soros port elveszett!',
+  'the port was disconnected': 'a port lecsatlakozott', 'the CAT port was disconnected': 'a CAT-port lecsatlakozott',
+  'This browser has no access to serial ports (Chrome / Edge).': 'Ez a böngésző nem fér hozzá a soros portokhoz (Chrome / Edge).',
+  'This is the keying port. For CAT choose the other port (Enhanced).': 'Ez a billentyűző port. A CAT-hoz válaszd a másik portot (Enhanced).',
+  'connected, waiting for the rig to answer…': 'csatlakoztatva, várom a rádió válaszát…',
+  'The rig does not answer. Check: the Enhanced port (not Standard) and the speed = menu 031 CAT RATE. If it still fails: menu 033 CAT RTS = DISABLE.': 'A rádió nem válaszol. Ellenőrizd: az Enhanced portot (nem a Standardot) és a sebességet = 031 CAT RATE menü. Ha így sem megy: 033 CAT RTS menü = DISABLE.',
+  'rig answers: ': 'a rádió válaszol: ', 'CAT port error: ': 'CAT-porthiba: ',
+  'press Connect (the browser did not keep the port permission)': 'nyomd meg a Csatlakoztatás gombot (a böngésző nem őrizte meg a port engedélyét)',
+  'auto reconnect: the rig does not answer on CAT (switched on? CAT RATE speed?) — press Connect CAT': 'automatikus újracsatlakozás: a rádió nem válaszol CAT-on (be van kapcsolva? CAT RATE sebesség?) — nyomd meg a CAT csatlakoztatása gombot',
+  'reconnected automatically': 'automatikusan újracsatlakoztatva',
+  'cannot tell which port is for keying: press Connect': 'nem tudom, melyik a billentyűző port: nyomd meg a Csatlakoztatás gombot',
+  'the keying port is not available: press Connect': 'a billentyűző port nem érhető el: nyomd meg a Csatlakoztatás gombot',
+  'The ports were reconnected automatically': 'A portok automatikusan újracsatlakoztak',
+  'CAT does not answer: check the speed (menu 031 CAT RATE) and the Enhanced port': 'A CAT nem válaszol: ellenőrizd a sebességet (031 CAT RATE menü) és az Enhanced portot',
+  'The rig refused the ZI command (it must be in CW mode)': 'A rádió elutasította a ZI parancsot (CW módban kell lennie)',
+  'Zero-in: the frequency did not change (the signal was already on tone, or there was no CW signal in the filter)': 'Zero-in: a frekvencia nem változott (a jel már hangon volt, vagy nem volt CW-jel a szűrőben)',
+  'CAT not connected: TX menu → Connect CAT': 'A CAT nincs csatlakoztatva: TX menü → CAT csatlakoztatása',
+  'The rig did not transmit: check menu 018 (CW MEMORY 1 = TEXT) and that it is in CW mode.': 'A rádió nem adott: ellenőrizd a 018-as menüt (CW MEMORY 1 = TEXT), és hogy CW módban van-e.',
+  'The speed changed: connect again.': 'A sebesség megváltozott: csatlakozz újra.',
+  'Short QSO': 'Rövid QSO', 'Contest': 'Verseny',
+  "the correspondent's callsign": 'a partner hívójelét', 'your callsign (TX menu)': 'a saját hívójeledet (TX menü)', 'the rig (TX menu)': 'a rádiót (TX menü)',
+  'the power (TX menu)': 'a teljesítményt (TX menü)', 'the antenna (TX menu)': 'az antennát (TX menü)', 'the weather (TX menu)': 'az időjárást (TX menü)', 'Fill in ': 'Add meg ',
+  'For the automatic weather fill in your locator (TX menu), e.g. KN25': 'Az automatikus időjáráshoz add meg a lokátorodat (TX menü), pl. KN25',
+  'Open-Meteo, updated at ': 'Open-Meteo, frissítve: ', 'Weather: ': 'Időjárás: ', 'Cannot get the weather: ': 'Az időjárás nem kérhető le: ',
+  'The macro set (each set is edited separately: right-click on a macro)': 'A makrókészlet (minden készlet külön szerkeszthető: jobb kattintás egy makrón)',
+  'The contest number to send ({NR}). Goes up by itself with every new QSO logged in the Contest set.': 'A küldendő versenyszám ({NR}). A Verseny készletben naplózott minden új QSO-val magától nő.',
+  'Which macros the buttons show: F1–F10, Ctrl+F1–F10 or Shift+F1–F10. Holding Ctrl or Shift shows them at once; a click with Ctrl / Shift held sends from that layer.': 'Mely makrókat mutatják a gombok: F1–F10, Ctrl+F1–F10 vagy Shift+F1–F10. A Ctrl vagy Shift nyomva tartásával azonnal látod őket; Ctrl / Shift nyomva tartása mellett kattintva abból a rétegből küld.',
+  '(empty)': '(üres)', '\n\nRight-click: edit': '\n\nJobb kattintás: szerkesztés',
+  '\n\nCtrl+F4 works by click only: from the keyboard the browser closes the tab.': '\n\nA Ctrl+F4 csak kattintással működik: billentyűzetről a böngésző bezárja a lapot.',
+  'name': 'név', 'text to send': 'adandó szöveg',
+  'Ctrl+F4 works by click only (from the keyboard the browser closes the tab).': 'A Ctrl+F4 csak kattintással működik (billentyűzetről a böngésző bezárja a lapot).',
+  'This is not a valid macro file.': 'Ez nem érvényes makrófájl.', 'The file holds no CW Shack macros.': 'A fájl nem tartalmaz CW Shack makrókat.', 'Loaded: ': 'Betöltve: ',
+  'Callsign: ': 'Hívójel: ', 'RST received': 'Kapott RST', 'QTH (town)': 'QTH (település)', 'looks up name and QTH on ': 'név és QTH keresése itt: ',
+  ' · worked ': ' · korábbi QSO ', 'before: ': ': ',
+  "To log, fill in the correspondent's callsign": 'A naplózáshoz add meg a partner hívójelét',
+  'Log updated: ': 'Napló frissítve: ', 'Logged: ': 'Naplózva: ', ' (auto)': ' (automatikus)', 'start ': 'kezdet ', ', end ': ', vége ',
+  'Delete this QSO': 'QSO törlése', ' of ': ' / ', 'The log is empty': 'A napló üres',
+  ' new QSOs added': ' új QSO hozzáadva', ' already there / no date': ' már megvolt / nincs dátum',
+  'fill in the username and password in the TX menu': 'add meg a felhasználónevet és a jelszót a TX menüben',
+  'login failed': 'sikertelen bejelentkezés', 'unknown answer': 'ismeretlen válasz',
+  'Looking up ': 'Keresés: ', ': not found in ': ': nem található itt: ', ' · local time there ': ' · helyi idő ott: ', 'Lookup: ': 'Keresés: ',
+  'Choose QRZ.com or HamQTH first': 'Előbb válaszd a QRZ.com-ot vagy a HamQTH-t', 'Login OK': 'Sikeres bejelentkezés', ' (subscription: ': ' (előfizetés: ',
+  'This browser does not allow sound card access here — open the file in Chrome/Edge.': 'Ez a böngésző itt nem enged hangkártya-hozzáférést — nyisd meg a fájlt Chrome-ban vagy Edge-ben.',
+};
 const I18N = {
   'Pornește / oprește ascultarea plăcii de sunet (intrarea se alege din meniul Audio)': 'Start / stop listening to the sound card (the input is chosen in the Audio menu)',
   '▶ Pornește': '▶ Start', '■ Oprește': '■ Stop',
@@ -1870,6 +2145,9 @@ const I18N = {
   'arată anvelopa semnalului (sub waterfall)': 'show the signal envelope (below the waterfall)',
   'Sus: spectru (linia galbenă = frecvența decodată, zona = lățimea filtrului). Anvelopa: semnalul, pragul (portocaliu) și cheia detectată.': 'Top: spectrum (yellow line = decoded frequency, band = filter width). Envelope: the signal, the threshold (orange) and the detected key.',
   'Intrare': 'Input', 'Intrare placă de sunet': 'Sound card input', 'Intrare implicită': 'Default input',
+  'Câștig intrare (dB)': 'Input gain (dB)',
+  'Amplifică sau atenuează sunetul de intrare înainte de decodor (placă de sunet, tab WebSDR sau fișier), fără să umbli la volumul din Windows. Indicatorul de nivel de sus trebuie să stea în verde-galben; roșu = prea tare. Reglaj rapid: rotița mouse-ului pe indicatorul de nivel. Dublu-click: 0 dB.':
+    'Amplifies or attenuates the input sound before the decoder (sound card, WebSDR tab or file), without touching the Windows volume. The level meter at the top should stay green–yellow; red = too loud. Quick adjustment: the mouse wheel over the level meter. Double-click: 0 dB.',
   'Ascultare (filtre DSP)': 'Listening (DSP filters)',
   'Trimite în difuzoare semnalul trecut prin filtrele de mai jos. La captura de tab, sunetul original al tabului WebSDR e oprit automat ca să nu-l auzi de două ori.': "Plays the signal through the filters below on the speakers. When a tab is captured, the WebSDR tab's own sound is muted automatically so you don't hear it twice.",
   '🔊 Ascultă semnalul filtrat': '🔊 Listen to the filtered signal', 'Volum': 'Volume',
@@ -1912,7 +2190,7 @@ const I18N = {
   'Altele': 'Other', 'scrie textul emis în fereastra de recepție': 'write the sent text in the receive window',
   'Când trimiți un macrou care conține <SK> (ex. 73), legătura intră singură în log. Dacă același indicativ a fost logat în ultimele 30 de minute, rândul existent se actualizează (nu se dublează).': 'When you send a macro containing <SK> (e.g. 73), the QSO goes into the log by itself. If the same callsign was logged within the last 30 minutes, the existing line is updated (not duplicated).',
   'loghează automat la macroul cu <SK>': 'log automatically on the macro with <SK>', '✎ Editează macrourile': '✎ Edit macros',
-  'Taste (cu cursorul în câmpul TX): F1–F10 macrouri, Esc oprește emisia. Dublu-click pe un indicativ în textul recepționat îl trece în câmpul „Indicativ”. Click dreapta pe un macrou îl editează.': 'Keys (with the cursor in the TX field): F1–F10 macros, Esc stops transmitting. A double-click on a callsign in the received text puts it in the “Callsign” field. A right-click on a macro edits it.',
+  'Taste (cu cursorul în câmpul TX): F1–F10, Ctrl+F1–F10 și Shift+F1–F10 macrouri, Esc oprește emisia. Dublu-click pe un indicativ în textul recepționat îl trece în câmpul „Indicativ”. Click dreapta pe un macrou îl editează.': 'Keys (with the cursor in the TX field): F1–F10, Ctrl+F1–F10 and Shift+F1–F10 macros, Esc stops transmitting. A double-click on a callsign in the received text puts it in the “Callsign” field. A right-click on a macro edits it.',
   'Frecvența și modul citite din stație (CAT)': 'Frequency and mode read from the rig (CAT)', 'Nivel intrare': 'Input level', 'Oprit': 'Stopped',
   'Click pe semnal pentru acord': 'Click on a signal to tune', 'Frecvență': 'Frequency', 'Raport linie/punct': 'Dah/dit ratio', 'Linie/punct': 'Dah/dit',
   'Întreruperi ale fluxului audio (liniște digitală > 80 ms), de obicei de la WebSDR / internet. Ce cade în ele nu poate fi decodat.': 'Breaks in the audio stream (digital silence > 80 ms), usually from the WebSDR / internet. Whatever falls into them cannot be decoded.',
@@ -1942,17 +2220,22 @@ const I18N = {
   'Macrouri TX': 'TX macros',
   'Variabile: {MYCALL} {MYNAME} {MYQTH} {CALL} {NAME} {QTH} {LOC} {RST} {GREET} (GM/GA/GE după ora corespondentului) {RIG} {PWR} {ANT} {WX} · {NR} numărul de concurs (001) · {LOG} trece QSO-ul în log (nu se emite)':
     "Variables: {MYCALL} {MYNAME} {MYQTH} {CALL} {NAME} {QTH} {LOC} {RST} {GREET} (GM/GA/GE by the correspondent's time) {RIG} {PWR} {ANT} {WX} · {NR} contest number (001) · {LOG} puts the QSO in the log (not sent)",
-  'Readu implicitele': 'Restore defaults', 'Renunță': 'Cancel', 'Salvează': 'Save', 'Închide (Esc)': 'Close (Esc)',
+  'Readu implicitele': 'Restore defaults',
+  'Salvează toate macrourile (cele 3 seturi, cu straturile F, Ctrl, Shift) într-un fișier, în folderul macrouri\\ (copie de siguranță sau pentru alt calculator)': 'Save all macros (the 3 sets, with the F, Ctrl, Shift layers) to a file in the macrouri\\ folder (a backup, or for another computer)',
+  '⬇ Salvează în fișier': '⬇ Save to file',
+  'Încarcă macrourile dintr-un fișier salvat înainte (înlocuiește macrourile seturilor din fișier)': 'Load the macros from a file saved before (replaces the macros of the sets in the file)',
+  '⬆ Încarcă din fișier': '⬆ Load from file', 'Renunță': 'Cancel', 'Salvează': 'Save', 'Închide (Esc)': 'Close (Esc)',
 };
-const I18N_BACK = {}; for (const k in I18N) I18N_BACK[I18N[k]] = k;
+const I18N_BACK = {}; for (const k in I18N) { I18N_BACK[I18N[k]] = k; const h = HU[I18N[k]]; if (h && !(h in I18N_BACK)) I18N_BACK[h] = k; }
 // texts written by the code (status, results...) are made in the current language by the code itself
-const I18N_SKIP = '#text,#txView,#macros,#macRows,#logBody,#wordMenu,#status,#txInfo,#recInfo,#rigFreq,#catInfo,#txPortInfo,#helpNav,#helpBody,#helpBodyEn,header h1,.hh b,script,style';
+const I18N_SKIP = '#text,#txView,#macros,#macRows,#macTabs,#macMsg,#logBody,#wordMenu,#status,#txInfo,#recInfo,#rigFreq,#catInfo,#txPortInfo,#helpNav,#helpBody,#helpBodyEn,header h1,.hh b,script,style';
 function trText(s) {
   const t = s.trim(); if (!t) return s;
-  const ro = I18N_BACK[t] || t, v = lang === 'en' ? (I18N[ro] || ro) : ro;
+  const ro = I18N_BACK[t] || t, en = I18N[ro] || ro;
+  const v = lang === 'ro' ? ro : lang === 'hu' ? (HU[en] || en) : en;
   return v === t ? s : s.replace(t, v);
 }
-const H1 = { ro: 'CW <span>Shack</span>', en: 'CW <span>Shack</span>' };
+const H1 = { ro: 'CW <span>Shack</span>', en: 'CW <span>Shack</span>', hu: 'CW <span>Shack</span>' };
 function applyLangDom() {
   document.documentElement.lang = lang;
   document.title = 'CW Shack';
@@ -1965,9 +2248,9 @@ function applyLangDom() {
   });
   const h = document.querySelector('header h1'), sm = h.querySelector('small');
   h.innerHTML = H1[lang] + ' '; h.appendChild(sm);
-  document.querySelector('#dlgHelp .hh b').innerHTML = H1[lang].replace('<span>', '<span style="color:var(--acc)">') + L(' v14 — manual de utilizare și configurare', ' v14 — user and setup manual');
+  document.querySelector('#dlgHelp .hh b').innerHTML = H1[lang].replace('<span>', '<span style="color:var(--acc)">') + L(' v15 — manual de utilizare și configurare', ' v15 — user and setup manual', ' v15 — user and setup manual (a magyar fordítás még nem készült el)');
 }
-const ctrls = ['myLoc','myRig','myPwr','myAnt','wxText','catBaud','lkSrc','lkUser','lkPass','selRows','selFont','myCall','myName','myQth','txOut','txPttMs','txTone','txVol','txWpm','txMode','selSpan','rWfLo','rWfRg','rVol','rNr','selBw','inWatch','inF','rBw','rSq','rSs','rTh','inLock','gW','gS','gF','gJ'];
+const ctrls = ['rInGain','myLoc','myRig','myPwr','myAnt','wxText','catBaud','lkSrc','lkUser','lkPass','selRows','selFont','myCall','myName','myQth','txOut','txPttMs','txTone','txVol','txWpm','txMode','selSpan','rWfLo','rWfRg','rVol','rNr','selBw','inWatch','inF','rBw','rSq','rSs','rTh','inLock','gW','gS','gF','gJ'];
 ctrls.forEach(id => { const v = store.get(id, null); if (v !== null) $(id).value = v; });
 ['logAuto','wxAuto','catCwSide','catHoldCw','catMark','chkScope','txInv','txPtt','txSide','txEcho','chkHind','chkCqLine','chkSpkLine','chkClrTune','chkMon','chkBp','chkNr','chkDecF','chkAfc','chkQso','chkCorr','chkTime','gQ','gN','chkListenFile','chkListenGen'].forEach(id => { const v = store.get(id, null); if (v !== null) $(id).checked = v; });
 const outs = { txVol:'oTxVol', rWfLo:'oWfLo', rWfRg:'oWfRg', rVol:'oVol', rNr:'oNr', rBw:'oBw', rSq:'oSq', rSs:'oSs', rTh:'oTh', gW:'ogW', gS:'ogS', gF:'ogF', gJ:'ogJ' };
@@ -2170,6 +2453,25 @@ class CwTap extends AudioWorkletProcessor {
 registerProcessor('cw-tap', CwTap);
 `;
 let audioPath = '';
+// input gain (Audio menu, or the mouse wheel over the level meter): -20..+30 dB, so a quiet WebSDR tab or
+// sound card does not need the Windows volume
+let inGain = null;
+function setInGain() {
+  const db = +$('rInGain').value, s = (db > 0 ? '+' : '') + db;
+  if (inGain) inGain.gain.value = Math.pow(10, db / 20);
+  $('oInGain').textContent = s;
+  $('meterIn').title = L('Nivel intrare · câștig ' + s + ' dB (rotița mouse-ului îl reglează, dublu-click = 0 dB)',
+                         'Input level · gain ' + s + ' dB (the mouse wheel adjusts it, double-click = 0 dB)',
+                         'Bemeneti szint · erősítés ' + s + ' dB (egérgörgővel állítható, dupla kattintás = 0 dB)');
+}
+function nudgeInGain(v) {
+  const r = $('rInGain'); r.value = v; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change'));
+}
+$('rInGain').addEventListener('input', setInGain);
+$('rInGain').addEventListener('dblclick', () => nudgeInGain(0));
+$('meterIn').addEventListener('wheel', e => { e.preventDefault(); nudgeInGain(+$('rInGain').value + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+$('meterIn').addEventListener('dblclick', () => nudgeInGain(0));
+setInGain();
 // one audio block -> decoder (+ recording); returns the filtered block for the speakers, or null
 function handleAudio(x) {
   let pk = 0; for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > pk) pk = a; }
@@ -2222,6 +2524,7 @@ async function initCtx() {
   }
   sink = ctx.createGain(); sink.gain.value = 1;
   proc.connect(sink); sink.connect(ctx.destination);
+  inGain = ctx.createGain(); inGain.connect(proc); setInGain();   // every source goes in through the input gain
   applyDsp();
   monitorGain = ctx.createGain(); monitorGain.connect(ctx.destination);
 }
@@ -2267,7 +2570,7 @@ async function startMic() {
       deviceId: devId ? { exact: devId } : undefined,
       echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
   } catch (e) { setStatus(L('Nu pot deschide intrarea audio: ', 'Cannot open the audio input: ') + e.message, true); return false; }
-  micNode = ctx.createMediaStreamSource(micStream); micNode.connect(proc); dec.sourceStarted();
+  micNode = ctx.createMediaStreamSource(micStream); micNode.connect(inGain); dec.sourceStarted();
   listDevices();
   srcLabel = 'placă de sunet: ' + (micStream.getAudioTracks()[0].label || 'intrare implicită');
   setStatus(L('Ascult placa de sunet (', 'Listening to the sound card (') + ctx.sampleRate + ' Hz, ' + audioPath + ')');
@@ -2297,7 +2600,7 @@ async function startTab() {
     return false;
   }
   micStream = s; updateTabBtn();
-  micNode = ctx.createMediaStreamSource(new MediaStream(at)); micNode.connect(proc); dec.sourceStarted();
+  micNode = ctx.createMediaStreamSource(new MediaStream(at)); micNode.connect(inGain); dec.sourceStarted();
   at[0].addEventListener('ended', () => { stopMic(); setRunning(false); setStatus(L('Captura de tab s-a oprit', 'Tab capture stopped')); });
   srcLabel = 'tab browser: ' + (at[0].label || 'WebSDR');
   setStatus(L('Ascult tabul: ', 'Listening to tab: ') + (at[0].label || 'WebSDR'));
@@ -2320,7 +2623,7 @@ $('btnTab').onclick = async () => {
 function playBuffer(buf, listen, label) {
   stopMic(); stopSource();
   srcNode = ctx.createBufferSource(); srcNode.buffer = buf;
-  srcNode.connect(proc); if (listen && !$('chkMon').checked) srcNode.connect(monitorGain);
+  srcNode.connect(inGain); if (listen && !$('chkMon').checked) srcNode.connect(monitorGain);
   srcNode.onended = () => { setRunning(false); setStatus(L('Gata: ', 'Done: ') + label); srcNode = null; };
   dec.sourceStarted(); srcNode.start(); setRunning(true); setStatus(L('Decodez: ', 'Decoding: ') + label); srcLabel = 'fișier: ' + label;
 }
@@ -2370,7 +2673,7 @@ function recStart() {
   rec = { D, fsOut: fs / D, h: makeLowpass(63, 0.45 / D), hist: new Float32Array(63), hp: 0, ph: 0,
           chunks: [], cur: new Int16Array(65536), n: 0, total: 0, t0: new Date(),
           textStart: allText().length, archive: '', rawStart: rawLog.length, drop0: dec.dropouts, dropS0: dec.dropoutSec,
-          settings: { f: dec.tone.toFixed(0), bw: dec.bandwidth, sq: dec.squelchDb, ss: dec.specSquelchDb, thr: dec.thresholdPos, lock: dec.wpmLock, corr: dec.correction, src: srcLabel + (cat.freq ? ', stația pe ' + rigText() : '') } };
+          settings: { f: dec.tone.toFixed(0), bw: dec.bandwidth, sq: dec.squelchDb, ss: dec.specSquelchDb, thr: dec.thresholdPos, lock: dec.wpmLock, corr: dec.correction, gain: +$('rInGain').value, src: srcLabel + (cat.freq ? ', stația pe ' + rigText() : '') } };
   $('btnRec').textContent = L('⏹ Oprește înregistrarea', '⏹ Stop recording'); $('btnRec').classList.add('rec');
 }
 function recPush(x) {
@@ -2413,10 +2716,12 @@ async function dirOk(ask) {
 function dirShow(ok) {
   const b = $('btnDir');
   b.textContent = workDir ? '📁 ' + workDir.name + (ok ? '' : ' ⚠') : '📁 Folder';
-  b.title = workDir ? (ok ? L('Salvările merg în folderul „' + workDir.name + '” (subfolderele log, inregistrari, text). Click: alege alt folder.',
-                              'Files are saved in the folder “' + workDir.name + '” (subfolders log, inregistrari, text). Click: choose another folder.')
+  b.title = workDir ? (ok ? L('Salvările merg în folderul „' + workDir.name + '” (subfolderele log, inregistrari, text, macrouri). Click: alege alt folder.',
+                              'Files are saved in the folder “' + workDir.name + '” (subfolders log, inregistrari, text, macrouri). Click: choose another folder.',
+                              'A mentések a(z) „' + workDir.name + '” mappába kerülnek (almappák: log, inregistrari, text, macrouri). Kattintás: másik mappa választása.')
                           : L('Folderul „' + workDir.name + '” are nevoie de permisiune din nou. Click: permite (alege „Permite la fiecare vizită” ca să nu mai fie întrebat).',
-                              'The folder “' + workDir.name + '” needs permission again. Click: allow (choose “Allow on every visit” so it is not asked again).'))
+                              'The folder “' + workDir.name + '” needs permission again. Click: allow (choose “Allow on every visit” so it is not asked again).',
+                              'A(z) „' + workDir.name + '” mappához újra engedély kell. Kattintás: engedélyezés.'))
                     : L('Alege folderul de lucru (ex. Documente\\CW Shack). Până atunci salvările merg în Descărcări.', 'Choose the working folder (e.g. Documents\\CW Shack). Until then files go to Downloads.');
   dirOkNow = ok;
   b.classList.toggle('on', !!workDir && ok);
@@ -2436,12 +2741,12 @@ async function saveFile(sub, name, blob, quiet) {
 }
 $('btnDir').onclick = async () => {
   if (!window.showDirectoryPicker) { setStatus(L('Browserul nu permite alegerea unui folder (merge în Chrome / Edge). Salvările rămân în Descărcări.', 'This browser cannot choose a folder (works in Chrome / Edge). Files stay in Downloads.'), true); return; }
-  if (workDir && !(await dirOk(false)) && await dirOk(true)) { setStatus(L('Salvările merg în folderul „' + workDir.name + '”', 'Files are saved in the folder “' + workDir.name + '”')); return; }
+  if (workDir && !(await dirOk(false)) && await dirOk(true)) { setStatus(L('Salvările merg în folderul „' + workDir.name + '”', 'Files are saved in the folder “' + workDir.name + '”', 'A mentések a(z) „' + workDir.name + '” mappába kerülnek')); return; }
   try {
     const h = await showDirectoryPicker({ id: 'cwdec', mode: 'readwrite', startIn: workDir || 'documents' });
     workDir = h; await idb('readwrite', s => s.put(h, 'workDir'));
     await dirOk(true);
-    setStatus(L('Salvările merg în folderul „' + h.name + '”: ', 'Files are saved in the folder “' + h.name + '”: ') + 'log\\, inregistrari\\, text\\');
+    setStatus(L('Salvările merg în folderul „' + h.name + '”: ', 'Files are saved in the folder “' + h.name + '”: ', 'A mentések a(z) „' + h.name + '” mappába kerülnek: ') + 'log\\, inregistrari\\, text\\, macrouri\\');
     logBackup();
   } catch (e) { if (e.name !== 'AbortError') setStatus('Folder: ' + e.message, true); }
 };
@@ -2461,7 +2766,7 @@ function recStop() {
   const txt = 'CW Shack - înregistrare ' + r.t0.toISOString() + '\n' +
     'Durată: ' + (N / rate).toFixed(1) + ' s, ' + rate + ' Hz\n' +
     'Sursă: ' + st.src + '\n' +
-    'Setări: ton ' + st.f + ' Hz, filtru ' + st.bw + ' Hz, squelch ' + st.sq + ' dB, squelch spectral ' + st.ss + ' dB, prag ' + Math.round(st.thr * 100) + ' %, viteză fixă ' + (st.lock || 'auto') + ', corecție ' + (st.corr ? 'da' : 'nu') + '\n' +
+    'Setări: ton ' + st.f + ' Hz, filtru ' + st.bw + ' Hz, squelch ' + st.sq + ' dB, squelch spectral ' + st.ss + ' dB, prag ' + Math.round(st.thr * 100) + ' %, viteză fixă ' + (st.lock || 'auto') + ', corecție ' + (st.corr ? 'da' : 'nu') + ', câștig intrare ' + st.gain + ' dB\n' +
     'Goluri audio (liniște digitală) în timpul înregistrării: ' + (dec.dropouts - r.drop0) + ', total ' + (dec.dropoutSec - r.dropS0).toFixed(2) + ' s\n' +
     'La final: ' + dec.wpm.toFixed(1) + ' WPM, S/N ' + (dec.peak - dec.noise).toFixed(1) + ' dB, linie/punct ' + dec.weight.toFixed(2) + '\n\n' +
     '=== TEXT AFIȘAT (cu corecții) ===\n' + r.archive + allText().slice(r.textStart) + '\n\n' +
@@ -2806,7 +3111,7 @@ function catSetCw() {
   catWrite('MD0' + m + ';');
   cat.mode = '';                                 // known again at the next poll
   cat.band = bandOf(cat.freq);                   // this band is settled: a manual CW-U/CW-L choice stays
-  txInfo(L('Stația trecută din ' + was + ' pe ', 'Rig switched from ' + was + ' to ') + YMODE[m]);
+  txInfo(L('Stația trecută din ' + was + ' pe ', 'Rig switched from ' + was + ' to ', 'A rádió átkapcsolva: ' + was + ' → ') + YMODE[m]);
 }
 function catEnsureCw() {                         // before transmitting: only "not in CW" is fixed
   if (!cat.port || !cat.seen || !cat.mode || isCw(cat.mode)) return false;
@@ -2994,30 +3299,82 @@ const MAC_CONTEST = [
   ['Nr. x2', '{NR} {NR}'],
   ['QRL?', 'QRL? DE {MYCALL}'],
 ];
-const MAC_SETS = { normal: ['Normal', MAC_DEF, 'macros'], short: ['QSO scurt', MAC_SHORT, 'macros.short'], contest: ['Concurs', MAC_CONTEST, 'macros.contest'] };
+// Ctrl+F1..F10 and Shift+F1..F10: two more layers of 10 macros in every set
+const MAC_CTRL = [
+  ['CQ DX', 'CQ DX CQ DX DE {MYCALL} {MYCALL} DX K'],
+  ['QRL?', 'QRL? DE {MYCALL}'],
+  ['R R', 'R R'],
+  ['BK', 'BK'],
+  ['TU', 'TU {NAME}'],
+  ['GL', 'GL {NAME} 73 ES CUAGN'],
+  ['Nume?', 'PSE UR NAME?'],
+  ['QTH?', 'PSE UR QTH?'],
+  ['QRQ', 'PSE QRQ'],
+  ['Indicativ lui', '{CALL}'],
+];
+const MAC_SHIFT = [
+  ['CQ scurt', 'CQ DE {MYCALL} K'],
+  ['Call DE', '{CALL} DE {MYCALL}'],
+  ['RST', 'UR RST {RST} {RST}'],
+  ['Nume', 'NAME {MYNAME} {MYNAME}'],
+  ['QTH', 'QTH {MYQTH} {MYQTH}'],
+  ['WX', 'WX {WX}'],
+  ['Stație', 'RIG {RIG} PWR {PWR}W ANT {ANT}'],
+  ['Call?', 'CALL? CALL?'],
+  ['RST?', 'PSE RST?'],
+  ['Indicativ?', '{CALL}?'],
+];
+const MAC_CONTEST_CTRL = [
+  ['TEST', 'TEST {MYCALL}'],
+  ['Nr. x3', '{NR} {NR} {NR}'],
+  ['RST', '{RST}'],
+  ['Indicativ x2', '{MYCALL} {MYCALL}'],
+  ['R', 'R'],
+  ['QRZ?', 'QRZ? {MYCALL}'],
+  ['Call?', 'CALL?'],
+  ['NR? x2', 'NR? NR?'],
+  ['TU', 'TU'],
+  ['Indicativ lui', '{CALL}'],
+];
+// set: [name, defaults per layer (F, Ctrl+F, Shift+F), storage key of the F layer]
+const MAC_SETS = { normal: ['Normal', [MAC_DEF, MAC_CTRL, MAC_SHIFT], 'macros'], short: ['QSO scurt', [MAC_SHORT, MAC_CTRL, MAC_SHIFT], 'macros.short'],
+                   contest: ['Concurs', [MAC_CONTEST, MAC_CONTEST_CTRL, MAC_SHIFT], 'macros.contest'] };
+const LAYER_KEY = ['', '.ctrl', '.shift'], LAYER_TAG = ['F', 'Ctrl+F', 'Shift+F'];
 const setName = k => ({ normal: 'Normal', short: L('QSO scurt', 'Short QSO'), contest: L('Concurs', 'Contest') })[k];
 // the default macro names in the other language (a name typed by the user stays as it is)
-const MAC_NAMES = { 'Răspund': 'Answer', 'Raport': 'Report', 'Indicativ': 'My call', 'Schimb': 'Exchange', 'S&P schimb': 'S&P exch' };
-const MAC_NAMES_BACK = {}; for (const k in MAC_NAMES) MAC_NAMES_BACK[MAC_NAMES[k]] = k;
-const macName = n => lang === 'en' ? (MAC_NAMES[n] || n) : (MAC_NAMES_BACK[n] || n);
+const MAC_NAMES = { 'Răspund': 'Answer', 'Raport': 'Report', 'Indicativ': 'My call', 'Schimb': 'Exchange', 'S&P schimb': 'S&P exch',
+                    'Indicativ lui': 'Their call', 'Nume?': 'Name?', 'CQ scurt': 'CQ short', 'Nume': 'Name', 'Stație': 'Rig',
+                    'Indicativ?': 'Their call?', 'Indicativ x2': 'My call x2' };
+const MAC_NAMES_HU = { 'Răspund': 'Válasz', 'Raport': 'Riport', 'Indicativ': 'Hívójelem', 'Schimb': 'Csere', 'S&P schimb': 'S&P csere',
+                       'Indicativ lui': 'Hívójele', 'Nume?': 'Név?', 'CQ scurt': 'Rövid CQ', 'Nume': 'Név', 'Stație': 'Rádió',
+                       'Indicativ?': 'Hívójele?', 'Indicativ x2': 'Hívójelem x2' };
+const MAC_NAMES_BACK = {}; for (const k in MAC_NAMES) { MAC_NAMES_BACK[MAC_NAMES[k]] = k; MAC_NAMES_BACK[MAC_NAMES_HU[k]] = k; }
+const macName = n => { const ro = MAC_NAMES_BACK[n] || n; return lang === 'en' ? (MAC_NAMES[ro] || ro) : lang === 'hu' ? (MAC_NAMES_HU[ro] || ro) : ro; };
 let macSet = store.get('macSet', 'normal'); if (!MAC_SETS[macSet]) macSet = 'normal';
-const macDef = () => MAC_SETS[macSet][1];
+const macDef = l => MAC_SETS[macSet][1][l];
+// macros[layer][i]: layer 0 = F1..F10, 1 = Ctrl+F1..F10, 2 = Shift+F1..F10
 function macLoad() {
-  const [, def, key] = MAC_SETS[macSet];
-  const m = store.get(key, null);
-  return Array.isArray(m) && m.length === def.length ? m : def.map(([n, t]) => ({ n, t }));
+  const [, defs, key] = MAC_SETS[macSet];
+  return defs.map((def, l) => {
+    const m = store.get(key + LAYER_KEY[l], null);
+    return Array.isArray(m) && m.length === def.length ? m : def.map(([n, t]) => ({ n, t }));
+  });
 }
-let macros = store.get('macros', null);
-if (!Array.isArray(macros) || macros.length !== MAC_DEF.length) macros = MAC_DEF.map(([n, t]) => ({ n, t }));
 // macros still holding an older default text get the new default (those edited by hand stay as they are)
 const MAC_OLD = {
   2: ['{CALL} DE {MYCALL} = TNX FER CALL = UR RST {RST} {RST} = NAME {MYNAME} {MYNAME} = QTH {MYQTH} {MYQTH} = HW? {CALL} DE {MYCALL} <KN>'],
   3: ['{CALL} DE {MYCALL} R R TNX {NAME} FER RPRT ='],
 };
-let macUpd = false;
-for (const i in MAC_OLD) if (macros[i] && MAC_OLD[i].includes(macros[i].t)) { macros[i] = { n: MAC_DEF[i][0], t: MAC_DEF[i][1] }; macUpd = true; }
-if (macUpd) store.set('macros', macros);
-macros = macLoad();
+{ const m0 = store.get('macros', null);
+  if (Array.isArray(m0) && m0.length === MAC_DEF.length) {
+    let upd = false;
+    for (const i in MAC_OLD) if (m0[i] && MAC_OLD[i].includes(m0[i].t)) { m0[i] = { n: MAC_DEF[i][0], t: MAC_DEF[i][1] }; upd = true; }
+    if (upd) store.set('macros', m0);
+  } }
+let macros = macLoad();
+// which layer the buttons show: picked with the small F / Ctrl / Shift buttons, or for a moment while Ctrl / Shift is held
+let macView = 0, macHold = 0;
+const macShown = () => macHold || macView;
 // contest serial number: the next one to send
 let contestNr = Math.max(1, +store.get('contestNr', 1) || 1);
 const nrText = () => String(contestNr).padStart(3, '0');
@@ -3027,8 +3384,8 @@ function greeting() {
   const h = known ? ((d.getUTCHours() + d.getUTCMinutes() / 60 + lkUtcOff) % 24 + 24) % 24 : d.getHours() + d.getMinutes() / 60;
   return { g: h >= 4 && h < 12 ? 'GM' : h >= 12 && h < 18 ? 'GA' : 'GE', h, known };
 }
-function macroText(i) {
-  const m = macros[i]; if (!m || !m.t.trim()) return null;
+function macroText(l, i) {
+  const m = macros[l][i]; if (!m || !m.t.trim()) return null;
   const v = { MYCALL: $('myCall').value, MYNAME: $('myName').value, MYQTH: $('myQth').value,
               CALL: $('qCall').value, NAME: $('qName').value, QTH: $('qQth').value, LOC: $('qLoc').value, GREET: greeting().g,
               RST: ($('qRst').value.trim() || '599').replace(/9/g, 'N'),      // CW habit: 599 -> 5NN, 579 -> 57N
@@ -3047,9 +3404,9 @@ function macroText(i) {
   if (miss) { txInfo(L('Completează ', 'Fill in ') + miss, true); return null; }
   return s.replace(/\s+/g, ' ').trim();
 }
-function macroRun(i) {
-  const s = macroText(i); if (s === null) return;
-  const toLog = /\{LOG\}/i.test(macros[i].t) || ($('logAuto').checked && /<SK>/i.test(s));
+function macroRun(l, i) {
+  const s = macroText(l, i); if (s === null) return;
+  const toLog = /\{LOG\}/i.test(macros[l][i].t) || ($('logAuto').checked && /<SK>/i.test(s));
   txInfo('');
   if (s) txSend(s + ' ');
   if (toLog && $('qCall').value.trim()) logQso(true);   // end of the QSO: into the log
@@ -3116,42 +3473,142 @@ function renderMacros() {
     n.onchange = () => { contestNr = Math.max(1, Math.round(+n.value) || 1); n.value = contestNr; store.set('contestNr', contestNr); };
     l.appendChild(n); box.appendChild(l);
   }
-  macros.forEach((m, i) => {
-    const b = document.createElement('button');
-    b.innerHTML = '<b>F' + (i + 1) + '</b>'; b.appendChild(document.createTextNode(macName(m.n) || '—'));
-    b.title = (m.t || L('(gol)', '(empty)')) + L('\n\nClick dreapta: editează', '\n\nRight-click: edit');
-    b.onclick = () => macroRun(i);
-    b.oncontextmenu = e => { e.preventDefault(); macroEdit(i); };
+  // F / Ctrl / Shift: which layer the buttons show (and send on a plain click)
+  const seg = document.createElement('div'); seg.className = 'mseg';
+  seg.title = L('Ce macrouri arată butoanele: F1–F10, Ctrl+F1–F10 sau Shift+F1–F10. Ținând apăsat Ctrl sau Shift le vezi pe loc; click cu Ctrl / Shift ținut trimite din acel strat.',
+                'Which macros the buttons show: F1–F10, Ctrl+F1–F10 or Shift+F1–F10. Holding Ctrl or Shift shows them at once; a click with Ctrl / Shift held sends from that layer.');
+  ['F', 'Ctrl', 'Shift'].forEach((t, l) => {
+    const b = document.createElement('button'); b.textContent = t;
+    b.onclick = () => { macView = l; macShow(); $('txIn').focus(); };
+    seg.appendChild(b);
+  });
+  box.appendChild(seg);
+  for (let i = 0; i < 10; i++) {
+    const b = document.createElement('button'); b.className = 'mac';
+    b.onclick = e => macroRun(e.ctrlKey ? 1 : e.shiftKey ? 2 : macShown(), i);
+    b.oncontextmenu = e => { e.preventDefault(); macroEdit(macShown(), i); };
     box.appendChild(b);
+  }
+  macShow();
+}
+// labels of the 10 buttons for the layer shown
+function macShow() {
+  const l = macShown(), box = $('macros');
+  box.classList.toggle('l1', l === 1); box.classList.toggle('l2', l === 2);
+  [...box.querySelectorAll('.mseg button')].forEach((b, k) => b.classList.toggle('sel', k === l));
+  [...box.querySelectorAll('button.mac')].forEach((b, i) => {
+    const m = macros[l][i], tag = LAYER_TAG[l] + (i + 1);
+    b.innerHTML = '<b>F' + (i + 1) + '</b>'; b.appendChild(document.createTextNode(macName(m.n) || '—'));
+    b.title = tag + ': ' + (m.t || L('(gol)', '(empty)')) + L('\n\nClick dreapta: editează', '\n\nRight-click: edit') +
+              (l === 1 && i === 3 ? L('\n\nCtrl+F4 merge doar cu click: din tastatură browserul închide tabul.', '\n\nCtrl+F4 works by click only: from the keyboard the browser closes the tab.') : '');
   });
 }
-function macroEdit(focus) {
+// Ctrl / Shift held alone for a moment: the buttons show that layer until it is released (typing Shift+? doesn't flicker them)
+let macHoldT = 0;
+const macHoldEnd = () => { clearTimeout(macHoldT); if (macHold) { macHold = 0; macShow(); } };
+document.addEventListener('keydown', e => {
+  if (e.key === 'Control' || e.key === 'Shift') {
+    if (!e.repeat) { clearTimeout(macHoldT); const l = e.key === 'Control' ? 1 : 2; macHoldT = setTimeout(() => { macHold = l; macShow(); }, 200); }
+  } else if (!/^F\d+$/.test(e.key)) macHoldEnd();
+  else clearTimeout(macHoldT);
+});
+document.addEventListener('keyup', e => { if (e.key === 'Control' || e.key === 'Shift') macHoldEnd(); });
+window.addEventListener('blur', macHoldEnd);
+// the editor: one tab per layer, the three are saved together
+let macEditBuf = null, macEditL = 0;
+function macEditGrab() { macEditBuf[macEditL] = [...$('macRows').children].map(r => { const [n, t] = r.querySelectorAll('input'); return { n: n.value, t: t.value }; }); }
+function macEditRows() {
   const rows = $('macRows'); rows.textContent = '';
-  macros.forEach((m, i) => {
+  macEditBuf[macEditL].forEach((m, i) => {
     const r = document.createElement('div'); r.className = 'mrow';
-    r.innerHTML = '<b style="color:var(--acc)">F' + (i + 1) + '</b><input type="text" maxlength="14" placeholder="' + L('nume', 'name') + '"><input type="text" placeholder="' + L('text de emis', 'text to send') + '">';
-    const [n, t] = r.querySelectorAll('input'); n.value = macName(m.n); t.value = m.t;
+    r.innerHTML = '<b style="color:var(--acc)">' + LAYER_TAG[macEditL] + (i + 1) + '</b><input type="text" maxlength="14" placeholder="' + L('nume', 'name') + '"><input type="text" placeholder="' + L('text de emis', 'text to send') + '">';
+    const [n, t] = r.querySelectorAll('input'); n.value = m.n; t.value = m.t;
     rows.appendChild(r);
   });
-  $('macSetName').textContent = '— set ' + setName(macSet);
-  $('dlgMac').showModal();
-  if (focus !== undefined) rows.children[focus].querySelectorAll('input')[1].focus();
+  const tabs = $('macTabs'); tabs.textContent = '';
+  ['F1–F10', 'Ctrl+F1–F10', 'Shift+F1–F10'].forEach((t, l) => {
+    const b = document.createElement('button'); b.textContent = t; if (l === macEditL) b.className = 'sel';
+    b.onclick = () => { macEditGrab(); macEditL = l; macEditRows(); };
+    tabs.appendChild(b);
+  });
+  if (macEditL === 1) { const h = document.createElement('span'); h.className = 'hint';
+    h.textContent = L('Ctrl+F4 merge doar cu click (din tastatură browserul închide tabul).', 'Ctrl+F4 works by click only (from the keyboard the browser closes the tab).'); tabs.appendChild(h); }
 }
-$('btnMacEdit').onclick = () => { document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open')); macroEdit(); };
+function macroEdit(layer, focus) {
+  macMsg('');
+  macEditBuf = macros.map(a => a.map(m => ({ n: macName(m.n), t: m.t })));
+  macEditL = layer || 0; macEditRows();
+  $('macSetName').textContent = L('— set ', '— set ', '— készlet: ') + setName(macSet);
+  $('dlgMac').showModal();
+  if (focus !== undefined) $('macRows').children[focus].querySelectorAll('input')[1].focus();
+}
+$('btnMacEdit').onclick = () => { document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open')); macroEdit(0); };
 $('btnMacCancel').onclick = () => $('dlgMac').close();
-$('btnMacDef').onclick = () => {
-  const def = macDef();
+$('btnMacDef').onclick = () => {                 // only the tab shown
+  const def = macDef(macEditL);
   [...$('macRows').children].forEach((r, i) => { const [n, t] = r.querySelectorAll('input'); n.value = macName(def[i][0]); t.value = def[i][1]; });
 };
 $('btnMacSave').onclick = () => {
-  macros = [...$('macRows').children].map(r => { const [n, t] = r.querySelectorAll('input'); return { n: n.value.trim(), t: t.value.trim() }; });
-  store.set(MAC_SETS[macSet][2], macros); renderMacros(); $('dlgMac').close();
+  macEditGrab();
+  macros = macEditBuf.map(a => a.map(m => ({ n: m.n.trim(), t: m.t.trim() })));
+  macros.forEach((a, l) => store.set(MAC_SETS[macSet][2] + LAYER_KEY[l], a));
+  renderMacros(); $('dlgMac').close();
+};
+// --- macros to / from a file (macrouri\macrouri_<CALL>_<date>_<time>.json): every set, every layer
+function macMsg(s, bad) { const e = $('macMsg'); e.textContent = s || ''; e.style.color = bad ? 'var(--bad)' : ''; }
+function macAllSets() {                          // what is saved; the set being edited as shown in the editor
+  const out = {};
+  for (const k in MAC_SETS) {
+    const [, defs, key] = MAC_SETS[k];
+    out[k] = defs.map((def, l) => {
+      if (k === macSet && $('dlgMac').open && macEditBuf) { macEditGrab(); return macEditBuf[l].map(m => ({ n: macName(m.n.trim()), t: m.t.trim() })); }
+      const m = store.get(key + LAYER_KEY[l], null);
+      return Array.isArray(m) && m.length === def.length ? m : def.map(([n, t]) => ({ n, t }));
+    });
+  }
+  return out;
+}
+$('btnMacExp').onclick = () => {
+  const d = new Date(), p2 = n => String(n).padStart(2, '0');
+  const stamp = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes());
+  const call = $('myCall').value.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-') || 'cw';
+  const name = 'macrouri_' + call + '_' + stamp + '.json';
+  const data = { app: 'CW Shack', kind: 'macros', version: 1, saved: d.toISOString(), call: $('myCall').value.trim().toUpperCase(), sets: macAllSets() };
+  saveFile('macrouri', name, new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }))
+    .then(at => macMsg(L('Salvat: ', 'Saved: ') + (at || name + L(' (în Descărcări)', ' (in Downloads)'))));
+};
+$('btnMacImp').onclick = () => $('macFile').click();
+$('macFile').onchange = async () => {
+  const f = $('macFile').files[0]; $('macFile').value = ''; if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch (e) { macMsg(L('Fișierul nu e un fișier de macrouri valid.', 'This is not a valid macro file.'), true); return; }
+  // checked and cleaned: 10 macros of short text per layer; anything else is refused or left out
+  const clean = layer => Array.isArray(layer) && layer.length === 10 && layer.every(m => m && typeof m.n === 'string' && typeof m.t === 'string')
+    ? layer.map(m => ({ n: m.n.slice(0, 14), t: m.t.replace(/[\r\n]+/g, ' ').slice(0, 500) })) : null;
+  const sets = data && data.kind === 'macros' && data.sets, got = {};
+  if (sets) for (const k in MAC_SETS) {
+    if (!Array.isArray(sets[k])) continue;
+    const ls = MAC_SETS[k][1].map((_, l) => clean(sets[k][l]));
+    if (ls[0]) got[k] = ls;
+  }
+  const keys = Object.keys(got);
+  if (!keys.length) { macMsg(L('Fișierul nu conține macrouri CW Shack.', 'The file holds no CW Shack macros.'), true); return; }
+  const names = keys.map(setName).join(', ');
+  const sd = data.saved ? new Date(data.saved) : null, p2 = n => String(n).padStart(2, '0');
+  const when = sd && isFinite(sd) ? sd.getFullYear() + '-' + p2(sd.getMonth() + 1) + '-' + p2(sd.getDate()) + ' ' + p2(sd.getHours()) + ':' + p2(sd.getMinutes()) : '';
+  if (!confirm(L('Înlocuiesc macrourile seturilor: ' + names + '\ncu cele din „' + f.name + '”' + (when ? ' (salvat ' + when + ')' : '') + '?',
+                 'Replace the macros of the sets: ' + names + '\nwith those in “' + f.name + '”' + (when ? ' (saved ' + when + ')' : '') + '?',
+                 'Lecseréljem ezeknek a készleteknek a makróit: ' + names + '\na(z) „' + f.name + '” fájlban lévőkre' + (when ? ' (mentve: ' + when + ')' : '') + '?'))) return;
+  for (const k of keys) got[k].forEach((layer, l) => { if (layer) store.set(MAC_SETS[k][2] + LAYER_KEY[l], layer); });
+  macros = macLoad(); renderMacros();
+  if ($('dlgMac').open) { macEditBuf = macros.map(a => a.map(m => ({ n: macName(m.n), t: m.t }))); macEditRows(); }
+  macMsg(L('Încărcat: ', 'Loaded: ') + names);
 };
 renderMacros();
 
 // --- manual: contents built from the chapter headings, the current chapter is highlighted while scrolling
 // (one article per language; the contents follow the one shown)
-const helpBody = () => $(lang === 'en' ? 'helpBodyEn' : 'helpBody');
+const helpBody = () => $(lang === 'ro' ? 'helpBody' : 'helpBodyEn');   // Hungarian: the English manual
 function helpNav() {
   const nav = $('helpNav'), body = helpBody();
   $('helpBody').hidden = body.id !== 'helpBody'; $('helpBodyEn').hidden = body.id !== 'helpBodyEn';
@@ -3175,7 +3632,8 @@ $('dlgHelp').addEventListener('click', e => { if (e.target === $('dlgHelp')) $('
 const txIn = $('txIn');
 txIn.addEventListener('keydown', e => {
   const fk = /^F(\d+)$/.exec(e.key);
-  if (fk && +fk[1] >= 1 && +fk[1] <= macros.length) { e.preventDefault(); macroRun(+fk[1] - 1); return; }
+  // F1..F10, Ctrl+F1..F10, Shift+F1..F10 (Alt+F.. is left to the system: Alt+F4 closes the window)
+  if (fk && +fk[1] >= 1 && +fk[1] <= 10 && !e.altKey && !e.metaKey) { e.preventDefault(); macroRun(e.ctrlKey ? 1 : e.shiftKey ? 2 : 0, +fk[1] - 1); return; }
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if ($('txMode').value === 'live') {
     if (e.key === 'Backspace') { e.preventDefault(); if (tx.q.length) tx.q.pop(); txRender(); }
@@ -3340,7 +3798,7 @@ function logRender() {
       };
     }
     const x = td('✕', 'x'); x.title = L('Șterge acest QSO', 'Delete this QSO');
-    x.onclick = () => { if (confirm(L('Șterg QSO-ul cu ' + q.call + ' din ', 'Delete the QSO with ' + q.call + ' on ') + logDate(q.ts) + ' ' + logTime(q.ts) + '?')) { qlog = qlog.filter(y => y !== q); logSave(); logRender(); } };
+    x.onclick = () => { if (confirm(L('Șterg QSO-ul cu ' + q.call + ' din ', 'Delete the QSO with ' + q.call + ' on ', 'Törlöm a QSO-t ' + q.call + ' állomással, időpont: ') + logDate(q.ts) + ' ' + logTime(q.ts) + '?')) { qlog = qlog.filter(y => y !== q); logSave(); logRender(); } };
     body.appendChild(tr);
   }
   $('logEmpty').hidden = qlog.length > 0;
@@ -3350,7 +3808,7 @@ function logRender() {
 // ADIF
 const adf = (k, v) => v ? '<' + k + ':' + new TextEncoder().encode(String(v)).length + '>' + v + ' ' : '';
 function adifText() {
-  let s = 'CW Shack v14 log export\n' + adf('ADIF_VER', '3.1.4') + adf('PROGRAMID', 'CWShack') + adf('PROGRAMVERSION', '14') +adf('CREATED_TIMESTAMP', new Date().toISOString().replace(/\D/g, '').slice(0, 8) + ' ' + new Date().toISOString().slice(11, 19).replace(/:/g, '')) + '<EOH>\n';
+  let s = 'CW Shack v15 log export\n' + adf('ADIF_VER', '3.1.4') + adf('PROGRAMID', 'CWShack') + adf('PROGRAMVERSION', '15') +adf('CREATED_TIMESTAMP', new Date().toISOString().replace(/\D/g, '').slice(0, 8) + ' ' + new Date().toISOString().slice(11, 19).replace(/:/g, '')) + '<EOH>\n';
   for (const q of [...qlog].sort((a, b) => a.ts - b.ts)) {
     const d = logDate(q.ts).replace(/-/g, ''), hm = t => logTime(t).replace(':', '');
     s += adf('CALL', q.call) + adf('QSO_DATE', d) + adf('TIME_ON', hm(q.ts)) + adf('QSO_DATE_OFF', q.te ? logDate(q.te).replace(/-/g, '') : '') + adf('TIME_OFF', q.te ? hm(q.te) : '') +
@@ -3380,7 +3838,7 @@ $('btnAdif').onclick = () => {
 $('btnCsv').onclick = () => {
   if (!qlog.length) { txInfo(L('Logul e gol', 'The log is empty'), true); return; }
   const q = v => '"' + String(v || '').replace(/"/g, '""') + '"';
-  const rows = [(lang === 'en' ? ['Date', 'UTC start', 'UTC end', 'Callsign', 'MHz', 'Band', 'Mode', 'RST sent', 'RST rcvd', 'Name', 'QTH', 'Locator', 'Note']
+  const rows = [(lang !== 'ro' ? ['Date', 'UTC start', 'UTC end', 'Callsign', 'MHz', 'Band', 'Mode', 'RST sent', 'RST rcvd', 'Name', 'QTH', 'Locator', 'Note']
                                : ['Data', 'UTC start', 'UTC sfarsit', 'Indicativ', 'MHz', 'Banda', 'Mod', 'RST trimis', 'RST primit', 'Nume', 'QTH', 'Locator', 'Nota']).map(q).join(';')];
   for (const e of [...qlog].sort((a, b) => a.ts - b.ts))
     rows.push([logDate(e.ts), logTime(e.ts), e.te ? logTime(e.te) : '', e.call, e.f, e.band, e.mode, e.rs, e.rr, e.name, e.qth, e.loc, e.note].map(q).join(';'));
@@ -3425,7 +3883,7 @@ $('qRstR').addEventListener('change', () => { $('qRstR').value = rstNum($('qRstR
 logRender();
 
 // --- callsign lookup (both services allow requests from a page opened from disk)
-const LK_AGENT = 'cwshack-v14';
+const LK_AGENT = 'cwshack-v15';
 const lkCache = new Map();
 let lkKey = { src: '', key: '' }, lkLast = '', lkSeq = 0, lkUtcOff = null;   // correspondent's UTC offset (h), if known
 const cwText = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 \/.,-]/g, '').replace(/\s+/g, ' ').trim();
@@ -3627,9 +4085,9 @@ let lastRender = 0, lastCur = '';
 function renderTextThrottled() { const now = performance.now(); if (now - lastRender > 120 && dec.charBuf !== lastCur) { lastCur = dec.charBuf; lastRender = now; renderText(); } }
 // ---------- language switch: the fixed texts, then everything the code wrote in the old language ----------
 function setLang(l) {
-  lang = l === 'en' ? 'en' : 'ro'; store.set('lang', lang); $('selLang').value = lang;
+  lang = LANGS.includes(l) ? l : 'en'; store.set('lang', lang); $('selLang').value = lang;
   applyLangDom(); helpNav();
-  setRunning(running); updateTabBtn(); dirShow(dirOkNow); fsLabel(); updatePortBtn();
+  setRunning(running); updateTabBtn(); dirShow(dirOkNow); fsLabel(); updatePortBtn(); setInGain();
   if (rec) $('btnRec').textContent = L('⏹ Oprește înregistrarea', '⏹ Stop recording');
   if (!tx.port) txPortInfo(L('neconectat', 'not connected'));
   $('btnCat').textContent = cat.port ? L('⏏ Deconectează CAT', '⏏ Disconnect CAT') : L('🔌 Conectează CAT', '🔌 Connect CAT');
