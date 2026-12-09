@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  CW Shack v15 — a complete CW QSO station in the browser: decoder, keyer / macros, CAT, callsign lookup, log.
+  CW Shack v16 — a complete CW QSO station in the browser: decoder, keyer / macros, CAT, callsign lookup, log.
   Copyright (C) 2026 YO6UI
 
   This program is free software: you can redistribute it and/or modify it under the terms of the
@@ -77,7 +77,9 @@
   .led { display:inline-block; width:12px; height:12px; border-radius:50%; background:#333; border:1px solid var(--line); flex:none; }
   .led.ptt { background:#8a6a10; } .led.on { background:var(--bad); box-shadow:0 0 6px var(--bad); }
   #txView { font:16px/1.4 "Consolas","DejaVu Sans Mono",monospace; min-height:calc(1.4em + 8px); max-height:calc(2.8em + 8px); overflow-y:auto; background:#0b0e12; border:1px solid var(--line); border-radius:4px; padding:3px 8px; white-space:pre-wrap; word-break:break-word; }
-  #txView .done { color:var(--tx); } #txView .pend { color:var(--txt); background:#26303c; }
+  #txView .done { color:var(--tx); } #txView .now, #txView .pend { color:var(--txt); background:#26303c; }
+  #txView .pend { outline:none; } #txView .pend.on { cursor:text; padding-right:1ch; }
+  #txView .pend:focus { background:#34465a; box-shadow:0 0 0 1px var(--acc); }
   #txView .idle { color:var(--dim); font:12px system-ui, sans-serif; }
   #txIn { width:100%; resize:vertical; font:16px/1.4 "Consolas","DejaVu Sans Mono",monospace; text-transform:uppercase; margin-top:4px; }
   #macros { display:grid; grid-template-columns:repeat(auto-fill, minmax(88px, 1fr)); gap:4px; margin-top:4px; }
@@ -141,11 +143,36 @@
   #dlgHelp .tip { border-left:3px solid var(--ok); background:#132018; padding:5px 10px; margin:8px 0; border-radius:0 4px 4px 0; }
   #dlgHelp .warn { border-left:3px solid var(--acc); background:#2a2312; padding:5px 10px; margin:8px 0; border-radius:0 4px 4px 0; }
   @media (max-width: 700px) { #dlgHelp .hb { grid-template-columns:1fr; height:80vh; } #dlgHelp nav { display:none; } }
+  /* 📻 Radio: small floating rig control window (CAT) */
+  #radio { position:fixed; z-index:35; width:300px; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 10px 28px rgba(0,0,0,.6); user-select:none; }
+  #radio .rh { display:flex; align-items:center; gap:6px; padding:4px 6px 4px 10px; border-bottom:1px solid var(--line); cursor:move; font-weight:600; font-size:13px; }
+  #radio .rh span { flex:1; } #radio .rh button { padding:0 7px; font-size:12px; }
+  #radio .rb { padding:6px 10px 8px; }
+  #rFreq { font:600 30px "Consolas",monospace; color:var(--acc); text-align:center; letter-spacing:1px; cursor:ns-resize; padding:2px 0; }
+  #rFreq .dg:hover { background:#26303c; border-radius:3px; } #rFreq .sep { color:var(--dim); }
+  #rFreq input { font:600 24px "Consolas",monospace; width:200px; text-align:center; }
+  #rMode { text-align:center; color:var(--dim); font-size:12px; min-height:15px; }
+  #radio .grid { display:grid; gap:4px; margin-top:6px; }
+  #rBands { grid-template-columns:repeat(6, 1fr); } #rModes { grid-template-columns:repeat(6, 1fr); }
+  #radio .grid button { padding:3px 0; font-size:12px; }
+  #radio .grid button.sel { background:#26303c; color:var(--acc); border-color:var(--acc); }
+  #radio .filt { display:flex; gap:4px; margin-top:6px; align-items:center; } #radio .filt button { padding:3px 8px; font-size:12px; }
+  #radio .filt button.sel { background:#26303c; color:var(--acc); border-color:var(--acc); }
+  #rWid { flex:1; text-align:center; font:600 14px "Consolas",monospace; color:var(--acc); cursor:ns-resize; }
+  #rAmp { grid-template-columns:repeat(3, 1fr); }
+  #radio .pw { display:flex; align-items:center; gap:6px; margin-top:8px; font-size:12px; } #radio .pw input { flex:1; }
+  #radio .mtr { display:flex; align-items:center; gap:6px; margin-top:6px; font-size:12px; }
+  #radio .mtr > span { width:32px; } #radio .mtr output { width:50px; text-align:right; font-family:"Consolas",monospace; }
+  #radio .mtr .bar { flex:1; height:10px; background:#0b0e12; border:1px solid var(--line); border-radius:3px; overflow:hidden; position:relative; }
+  #radio .mtr .bar i { position:absolute; left:0; top:0; bottom:0; width:0; transition:width .12s; }
+  #radio .mtr .bar b { position:absolute; top:0; bottom:0; width:1px; background:var(--dim); }
+  #radio .mtr.old { opacity:.45; }
+  #rigFreq { cursor:pointer; }
 </style>
 </head>
 <body>
 <header>
-  <h1>CW <span>Shack</span> <small style="font-size:10px;color:var(--dim);font-weight:400">v15</small></h1>
+  <h1>CW <span>Shack</span> <small style="font-size:10px;color:var(--dim);font-weight:400">v16</small></h1>
   <button id="btnStart" class="primary" title="Pornește / oprește ascultarea plăcii de sunet (intrarea se alege din meniul Audio)">▶ Pornește</button>
   <button id="btnTab" title="Preia sunetul dintr-un alt tab al browserului (ex. WebSDR)">🌐 Sunet din tab (WebSDR)</button>
   <button id="btnRec" title="Înregistrează sunetul de intrare (.wav) și textul decodat (.txt), pentru analiză">⏺ Înregistrează</button>
@@ -244,7 +271,8 @@
     <div class="row"><label>Volum ton</label><input type="range" id="txVol" min="0" max="100" value="40"><output id="oTxVol">40</output></div>
     <div class="row" title="Placa de sunet pe care iese tonul (căști sau interfața audio spre stație)."><select id="txDev" style="flex:1;min-width:0"><option value="">Ieșire audio implicită</option></select></div>
     <h3>CAT (Yaesu FT-991A și altele)</h3>
-    <div class="row" title="Viteza trebuie să fie aceeași cu meniul CAT RATE al stației (FT-991A: implicit 4800)."><select id="catBaud"><option>4800</option><option>9600</option><option>19200</option><option>38400</option></select><span class="hint">baud</span>
+    <div class="row" title="Modelul stației: comenzile CAT diferă puțin de la un model la altul (lățimea filtrului, Zero-in, keyer, putere). Automat = după răspunsul stației la comanda ID."><label>Stația</label><select id="catRig" style="flex:1"><option value="auto">Automat (după ID)</option><option value="0670">FT-991A</option><option value="0681">FTDX101D</option><option value="0682">FTDX101MP</option><option value="0761">FTDX10</option><option value="0840">FTX-1</option><option value="ic7300">IC-7300 (Icom CI-V)</option></select></div>
+    <div class="row" title="Viteza trebuie să fie aceeași cu meniul CAT RATE al stației (FT-991A: implicit 4800). IC-7300: meniul CI-V USB Baud Rate (Auto merge cu orice viteză; recomandat 115200)."><select id="catBaud"><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select><span class="hint">baud</span>
       <button id="btnCat" style="flex:1" title="Alege portul „Enhanced COM Port” al stației (cel „Standard” e pentru manipulare)">🔌 Conectează CAT</button></div>
     <div class="row"><span id="catInfo" class="hint">neconectat</span></div>
     <div class="row"><label><input type="checkbox" id="catMark" checked> scrie în text frecvența când se schimbă</label></div>
@@ -266,7 +294,7 @@
     <div class="hint">Taste (cu cursorul în câmpul TX): F1–F10, Ctrl+F1–F10 și Shift+F1–F10 macrouri, Esc oprește emisia. Dublu-click pe un indicativ în textul recepționat îl trece în câmpul „Indicativ”. Click dreapta pe un macrou îl editează.</div>
   </div></div>
 
-  <span id="rigFreq" title="Frecvența și modul citite din stație (CAT)"></span>
+  <span id="rigFreq" title="Frecvența și modul citite din stație (CAT). Click: fereastra 📻 Radio."></span>
   <span id="recInfo" class="hint"></span>
   <div class="meter" id="meterIn" title="Nivel intrare"><div id="lvl"></div></div>
   <span id="status">Oprit</span>
@@ -306,6 +334,7 @@
       <label class="f">QTH <input type="text" id="qQth" style="width:110px;text-transform:uppercase" title="{QTH} în macrouri"></label>
       <label class="f">Loc <input type="text" id="qLoc" style="width:72px;text-transform:uppercase" title="Locatorul QTH al corespondentului ({LOC} în macrouri)"></label>
       <label class="f">RST <input type="text" id="qRst" value="599" style="width:48px" title="RST trimis: {RST} în macrouri. Cifra 9 se emite ca N: 599 → 5NN, 579 → 57N"></label>
+      <label class="f" title="RST automat din S-metrul stației (CAT): vârful semnalului corespondentului din ultimele 8 secunde → 5x9. Nu lucrează în setul de macrouri Concurs (acolo rămâne 599)."><input type="checkbox" id="rstAuto">auto</label>
       <label class="f">/ <input type="text" id="qRstR" placeholder="rcv" style="width:48px;text-transform:uppercase" title="RST primit de la corespondent (merge în log). 5NN se scrie singur 599. Click dreapta pe raportul din textul recepționat → RST primit."></label>
       <button id="btnLog" title="Trece legătura în log (indicativ, nume, QTH, locator, RST, frecvența din stație)">📒 Log</button>
       <button id="btnQClr" title="Golește indicativul și numele (QSO nou)">✕</button>
@@ -338,6 +367,21 @@
 
 <div id="wordMenu" class="ctx" hidden></div>
 
+<div id="radio" hidden>
+  <div class="rh" id="rHead" title="Trage de aici ca să muți fereastra"><span>📻 Radio</span><button id="rClose" title="Ascunde fereastra (o redeschizi cu click pe frecvența din bara de sus)">—</button></div>
+  <div class="rb">
+    <div id="rFreq" title="Rotița mouse-ului pe o cifră schimbă frecvența cu pasul acelei cifre (pe zecile de Hz: 10 Hz, pe kHz: 1 kHz…). Click: scrii frecvența în kHz."></div>
+    <div id="rMode"></div>
+    <div class="grid" id="rBands"></div>
+    <div class="grid" id="rModes"></div>
+    <div class="filt"><button id="rNar" title="Filtru îngust (NAR) pornit / oprit">NAR</button><button id="rWdn" title="Filtru mai îngust">−</button><span id="rWid" title="Lățimea filtrului (WIDTH): rotița mouse-ului aici sau butoanele − / +">—</span><button id="rWup" title="Filtru mai larg">+</button></div>
+    <div class="grid" id="rAmp" title="Preamplificator: IPO (fără), AMP1, AMP2"></div>
+    <div class="pw" title="Puterea de emisie a stației (5–100 W)"><span>Putere</span><input type="range" id="rPwr" min="5" max="100" step="5" value="100"><output id="oPwr">—</output></div>
+    <div class="mtr" id="mS" title="S-metrul stației (citit prin CAT la recepție)"><span>S</span><div class="bar"><i id="mSbar"></i><b style="left:38.9%"></b><b style="left:70%"></b><b style="left:85%"></b></div><output id="mSv">—</output></div>
+    <div class="mtr old" id="mW" title="SWR citit prin CAT în timpul emisiei (vârful ultimei secunde și jumătate). Valori aproximative: compară cu afișajul stației."><span>SWR</span><div class="bar"><b style="left:25.2%"></b><b style="left:43.1%"></b><i id="mWbar"></i></div><output id="mWv">—</output></div>
+  </div>
+</div>
+
 <dialog id="dlgMac">
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1">Macrouri TX <span id="macSetName" style="font-weight:400"></span></b><span class="hint">Variabile: {MYCALL} {MYNAME} {MYQTH} {CALL} {NAME} {QTH} {LOC} {RST} {GREET} (GM/GA/GE după ora corespondentului) {RIG} {PWR} {ANT} {WX} · {NR} numărul de concurs (001) · {LOG} trece QSO-ul în log (nu se emite)</span></div>
   <div id="macTabs"></div>
@@ -354,7 +398,7 @@
 </dialog>
 
 <dialog id="dlgHelp">
-  <div class="hh"><b style="flex:1;font-size:15px">CW <span style="color:var(--acc)">Shack</span> v15 — manual de utilizare și configurare</b><button id="btnHelpClose" title="Închide (Esc)">✕</button></div>
+  <div class="hh"><b style="flex:1;font-size:15px">CW <span style="color:var(--acc)">Shack</span> v16 — manual de utilizare și configurare</b><button id="btnHelpClose" title="Închide (Esc)">✕</button></div>
   <div class="hb">
   <nav id="helpNav"></nav>
   <article id="helpBody">
@@ -406,7 +450,7 @@
 <ul>
   <li><b>Galben</b> = litera în curs de recepție. <b>Albastru</b> = textul emis de tine. <b>Verde subliniat</b> = cuvânt corectat de dicționar — ține mouse-ul pe el ca să vezi ce s-a recepționat de fapt.</li>
   <li><b>Redecodare cu privire înapoi</b>: la fiecare cuvânt terminat, tot rândul se redecodează cu ce a învățat decodorul între timp. Primele cuvinte se corectează singure.</li>
-  <li><b>Corecție pe bază de dicționar</b>: repară elementele nesigure spre cuvinte cunoscute și desparte cuvintele lipite (<code>UR5NN5NNBK</code> → <code>UR 5NN 5NN BK</code>). Lipește la loc cuvintele rupte de pauze prea lungi între litere (<code>BUIL D S</code> → <code>BUILDS</code>, <code>5 9 9</code> → <code>599</code>) și desparte literele trimise lipite, care altfel ies ca litere accentuate (<code>ÁTTS</code> → <code>WATTS</code>).</li>
+  <li><b>Corecție pe bază de dicționar</b>: repară elementele nesigure spre cuvinte cunoscute și desparte cuvintele lipite (<code>UR5NN5NNBK</code> → <code>UR 5NN 5NN BK</code>). Lipește la loc cuvintele rupte de pauze prea lungi între litere (<code>BUIL D S</code> → <code>BUILDS</code>, <code>5 9 9</code> → <code>599</code>) și desparte literele trimise lipite, care altfel ies ca litere accentuate (<code>ÁTTS</code> → <code>WATTS</code>). Indicativele rupte se refac: <code>G0AR B5NN</code> → <code>G0ARB 5NN</code>, <code>RA1 AOB</code> → <code>RA1AOB</code>. Corecția nu transformă o literă singură sau o bucată de indicativ într-un cuvânt din dicționar (<code>DT</code> rămâne <code>DT</code>, nu devine <code>NET</code>). În concurs, numărul trimis cu cifre „tăiate” după raport se scrie cu cifre: <code>5NN T41</code> → <code>5NN 041</code>, <code>5NN T7N</code> → <code>5NN 079</code> (T/O = 0, N = 9, A = 1).</li>
   <li><b>Indicative urmărite</b> (Decodare → Corecție): indicativele scrise aici sunt recunoscute chiar dacă vin stricate sau rupte în bucăți. Indicativul tău și al corespondentului sunt urmărite automat.</li>
   <li><b>Dublu-click</b> pe un indicativ îl trece în câmpul „Indicativ” al panoului TX (și caută numele/QTH-ul).</li>
   <li><b>Click dreapta</b> pe un cuvânt: îl trimiți în Indicativ, Nume, QTH, Locator sau RST primit (varianta probabilă e evidențiată). Poți selecta și mai multe cuvinte (ex. un nume de localitate din două cuvinte).</li>
@@ -437,9 +481,29 @@
   <li>Testează întâi pe sarcină artificială sau cu puterea mică.</li>
 </ol>
 <div class="warn">Cu CAT conectat, înainte de orice emisie stația e trecută automat pe CW. Opțiunea <b>„CW-L sub 10 MHz, CW-U peste”</b> alege singură banda laterală la schimbarea benzii.</div>
+<h4>Alte stații (meniul TX → CAT → Stația)</h4>
+<table>
+  <tr><th>Stația</th><th>Cum</th></tr>
+  <tr><td><b>Yaesu</b> FT-991A, FTDX101D / MP, FTDX10, FTX-1</td><td><i>Automat (după ID)</i>: aplicația recunoaște singură modelul și folosește comenzile lui (lățimile de filtru, Zero-in, keyer-ul, puterea; la FTX-1 puterea capului de câmp 5–10 W sau SPA-1 5–100 W și preamplificatorul pe VHF/UHF). Portul: <i>Enhanced COM Port</i>, manipularea pe DTR prin <i>Standard COM Port</i>.</td></tr>
+  <tr><td><b>Icom IC-7300</b> (CI-V)</td><td>Alege <i>IC-7300 (Icom CI-V)</i> și viteza <b>115200</b>. În stație: <b>CI-V USB Port = Unlink from [REMOTE]</b>, <b>CI-V USB Baud Rate</b> = aceeași viteză (sau Auto), <b>CI-V Address = 94h</b>. IC-7300 are un singur port USB: manipularea pe DTR merge prin portul CAT (<b>USB Keying (CW) = DTR</b>), fără al doilea port. Butonul NAR devine <b>FIL1 / FIL2 / FIL3</b>. Zero-in nu există prin CI-V (folosește AUTOTUNE din stație).</td></tr>
+</table>
+<h4>📻 Fereastra Radio (comanda stației prin CAT)</h4>
+<ul>
+  <li>Apare singură când stația răspunde pe CAT. <b>—</b> o ascunde; click pe frecvența din bara de sus o aduce înapoi. O muți trăgând de titlu (își ține minte locul).</li>
+  <li><b>Frecvența</b>: rotița mouse-ului pe o cifră schimbă frecvența cu pasul acelei cifre — pe zecile de Hz cu 10 Hz, pe kHz cu 1 kHz, pe sutele de kHz cu 100 kHz. <b>Click</b> pe frecvență: o scrii în kHz (ex. <code>3530</code> sau <code>14025.5</code>), Enter = acord, Esc = renunți.</li>
+  <li><b>Benzile</b> 160 … 6 m, 2 m, 70 cm: fiecare ține minte ultima frecvență folosită pe ea (prima dată: începutul porțiunii CW).</li>
+  <li><b>Modul</b>: CW (CW-L/CW-U după regula benzii), LSB, USB, AM, FM, DATA. Alegerea unui mod care nu e CW oprește singură opțiunea „ține stația în modul CW”, altfel stația ar fi trecută înapoi pe CW după 2 s.</li>
+  <li><b>Filtru</b>: <b>NAR</b> pornește / oprește filtrul îngust; lățimea (WIDTH) se schimbă cu <b>−</b> / <b>+</b> sau cu rotița mouse-ului pe valoare. Valorile sunt cele ale stației: CW 50–500 Hz cu NAR, 500–3000 Hz fără; SSB 200–1800 Hz cu NAR, 1800–3200 Hz fără. În AM / FM nu se reglează.</li>
+  <li><b>IPO / AMP1 / AMP2</b>: preamplificatorul de recepție.</li>
+  <li><b>Putere</b>: 5–100 W (pe 2 m / 70 cm stația limitează singură la 50 W).</li>
+  <li>În timpul emisiei frecvența nu se poate schimba din fereastră.</li>
+  <li><b>S</b>: S-metrul stației la recepție, cu scară ca la un instrument analogic: S1 … S9 pe primele 70 % ale barei, S9+10 … S9+40 strânse pe restul (peste +40 dB bara rămâne plină, cifra arată valoarea). Verde închis S1–S7, portocaliu S8–S9, roșu peste S9; liniuțele marchează S5, S9 și S9+20. <b>SWR</b>: citit în timpul emisiei; arată vârful ultimei secunde și jumătate (între puncte stația raportează 0). Verde sub 1,5, galben 1,5–2, roșu peste 2. După emisie rămâne afișată, estompat, ultima valoare. Valorile sunt aproximative (tabele de calibrare tipice): compară-le o dată cu afișajul stației.</li>
+</ul>
 <h4>Panoul TX</h4>
 <ul>
   <li><b>Indicativ / Nume / QTH / Loc / RST</b> — datele corespondentului, folosite în macrouri și în log. <b>/ rcv</b> = RST primit.</li>
+  <li><b>auto</b> lângă RST: raportul se completează singur din S-metrul stației (CAT), după vârful semnalului corespondentului din ultimele 8 secunde: S6 → 569, S9 și peste → 599. Se ia doar cât timp decodorul chiar recepționează ceva, nu din zgomot, și nu se schimbă în timpul emisiei. În setul de macrouri <b>Concurs</b> nu lucrează (rămâne 599).</li>
+  <li><b>Textul care pleacă</b> se vede deasupra căsuței de scris: albastru = trimis, fond gri = urmează. <b>În timpul emisiei poți da click pe textul gri</b> și îl modifici sau îl completezi (ex. corectezi un indicativ greșit dintr-un macro înainte să plece). Enter = gata, Esc = oprește emisia. Un macro apăsat între timp se adaugă la sfârșit. Prin CAT (keyer-ul stației) textul pleacă la stație pe bucăți de până la 50 de caractere: bucata deja trimisă stației nu se mai poate schimba.</li>
   <li><b>WPM</b>: viteza de emisie. <b>0 = automat</b>: emiți cu viteza corespondentului (măsurată de decodor, rotunjită, între 12 și 35 WPM). Lângă câmp vezi viteza folosită (<code>→ 24</code>; <code>→ 20?</code> = încă nu a prins o stație).</li>
   <li><b>trimite la Enter</b>: scrii, corectezi, Enter trimite. <b>trimite pe loc</b>: fiecare literă pleacă imediat.</li>
   <li>Prosemne în text: <code>=</code> <code>+</code> <code>&lt;BT&gt;</code> <code>&lt;AR&gt;</code> <code>&lt;SK&gt;</code> <code>&lt;KN&gt;</code>.</li>
@@ -547,7 +611,7 @@
 </table>
 
 <h2 id="h-about">16. Despre</h2>
-<p><b>CW Shack</b> v15 — stație CW completă în browser: decodor, keyer și macrouri, CAT, căutare indicativ, log.</p>
+<p><b>CW Shack</b> v16 — stație CW completă în browser: decodor, keyer și macrouri, CAT, căutare indicativ, log.</p>
 <p>Autor: <b>YO6UI</b> · © 2026</p>
 <p>Program liber, sub licența <b>GNU GPL v3</b> (fișierul <code>LICENSE</code>). Îl poți folosi, copia, modifica și redistribui gratuit, cu condiția ca orice versiune redistribuită să rămână sub aceeași licență, cu codul sursă disponibil, și să păstreze numele autorului original (<i>CW Shack — © YO6UI</i>). Programul vine fără nicio garanție.</p>
 <p>Datele tale (setări, log, parole QRZ/HamQTH) rămân doar în acest browser, pe acest calculator; nu sunt trimise autorului. Aplicația se conectează doar la: QRZ.com / HamQTH (căutarea indicativelor, cu contul tău) și Open-Meteo (vremea, după locatorul tău).</p>
@@ -601,7 +665,7 @@
 <ul>
   <li><b>Yellow</b> = the letter being received. <b>Blue</b> = the text you sent. <b>Green underlined</b> = a word corrected by the dictionary — hover over it to see what was actually received.</li>
   <li><b>Re-decode in hindsight</b>: after every word, the whole line is re-decoded with what the decoder has learned meanwhile. The first words correct themselves.</li>
-  <li><b>Dictionary-based correction</b>: repairs uncertain elements towards known words and splits run-together words (<code>UR5NN5NNBK</code> → <code>UR 5NN 5NN BK</code>). It joins words that too long a letter gap broke apart (<code>BUIL D S</code> → <code>BUILDS</code>, <code>5 9 9</code> → <code>599</code>) and splits letters sent with no gap between them, which would otherwise come out as accented letters (<code>ÁTTS</code> → <code>WATTS</code>).</li>
+  <li><b>Dictionary-based correction</b>: repairs uncertain elements towards known words and splits run-together words (<code>UR5NN5NNBK</code> → <code>UR 5NN 5NN BK</code>). It joins words that too long a letter gap broke apart (<code>BUIL D S</code> → <code>BUILDS</code>, <code>5 9 9</code> → <code>599</code>) and splits letters sent with no gap between them, which would otherwise come out as accented letters (<code>ÁTTS</code> → <code>WATTS</code>). Broken callsigns are put back together: <code>G0AR B5NN</code> → <code>G0ARB 5NN</code>, <code>RA1 AOB</code> → <code>RA1AOB</code>. The correction never turns a single letter or a piece of a callsign into a dictionary word (<code>DT</code> stays <code>DT</code>, not <code>NET</code>). In contests, a serial sent with “cut” numbers right after the report is written in digits: <code>5NN T41</code> → <code>5NN 041</code>, <code>5NN T7N</code> → <code>5NN 079</code> (T/O = 0, N = 9, A = 1).</li>
   <li><b>Watched callsigns</b> (Decoding → Correction): the callsigns written here are recognised even when they arrive damaged or broken into pieces. Your call and the correspondent's are watched automatically.</li>
   <li>A <b>double-click</b> on a callsign puts it in the TX panel's “Callsign” field (and looks up the name/QTH).</li>
   <li><b>Right-click</b> on a word: send it to Callsign, Name, QTH, Locator or RST received (the likely one is highlighted). You can also select several words (e.g. a two-word town name).</li>
@@ -632,9 +696,29 @@
   <li>Test first into a dummy load or with low power.</li>
 </ol>
 <div class="warn">With CAT connected, the rig is switched to CW automatically before any transmission. The option <b>“CW-L below 10 MHz, CW-U above”</b> chooses the sideband by itself on a band change.</div>
+<h4>Other rigs (TX menu → CAT → Rig)</h4>
+<table>
+  <tr><th>Rig</th><th>How</th></tr>
+  <tr><td><b>Yaesu</b> FT-991A, FTDX101D / MP, FTDX10, FTX-1</td><td><i>Automatic (by ID)</i>: the app recognises the model by itself and uses its commands (filter widths, Zero-in, keyer, power; on the FTX-1 the power of the field head 5–10 W or SPA-1 5–100 W and the VHF/UHF preamp). Port: <i>Enhanced COM Port</i>, DTR keying through the <i>Standard COM Port</i>.</td></tr>
+  <tr><td><b>Icom IC-7300</b> (CI-V)</td><td>Choose <i>IC-7300 (Icom CI-V)</i> and the speed <b>115200</b>. In the rig: <b>CI-V USB Port = Unlink from [REMOTE]</b>, <b>CI-V USB Baud Rate</b> = the same speed (or Auto), <b>CI-V Address = 94h</b>. The IC-7300 has a single USB port: DTR keying goes through the CAT port (<b>USB Keying (CW) = DTR</b>), no second port needed. The NAR button becomes <b>FIL1 / FIL2 / FIL3</b>. There is no Zero-in over CI-V (use the rig's AUTOTUNE).</td></tr>
+</table>
+<h4>📻 The Radio window (rig control over CAT)</h4>
+<ul>
+  <li>It appears by itself when the rig answers on CAT. <b>—</b> hides it; a click on the frequency in the top bar brings it back. Drag the title to move it (it remembers its place).</li>
+  <li><b>Frequency</b>: the mouse wheel over a digit changes the frequency by that digit's step — on the tens of Hz by 10 Hz, on kHz by 1 kHz, on hundreds of kHz by 100 kHz. <b>Click</b> the frequency to type it in kHz (e.g. <code>3530</code> or <code>14025.5</code>), Enter = tune, Esc = cancel.</li>
+  <li><b>Bands</b> 160 … 6 m, 2 m, 70 cm: each remembers the last frequency used on it (the first time: the start of the CW segment).</li>
+  <li><b>Mode</b>: CW (CW-L/CW-U by the band rule), LSB, USB, AM, FM, DATA. Choosing a mode other than CW turns off “keep the rig in CW mode” by itself, otherwise the rig would be put back into CW after 2 s.</li>
+  <li><b>Filter</b>: <b>NAR</b> turns the narrow filter on / off; the width (WIDTH) changes with <b>−</b> / <b>+</b> or the mouse wheel over the value. The values are the rig's own: CW 50–500 Hz with NAR, 500–3000 Hz without; SSB 200–1800 Hz with NAR, 1800–3200 Hz without. Not adjustable in AM / FM.</li>
+  <li><b>IPO / AMP1 / AMP2</b>: the receive preamp.</li>
+  <li><b>Power</b>: 5–100 W (on 2 m / 70 cm the rig limits it to 50 W itself).</li>
+  <li>While transmitting the frequency cannot be changed from the window.</li>
+  <li><b>S</b>: the rig's S-meter while receiving, scaled like an analog meter: S1 … S9 on the first 70 % of the bar, S9+10 … S9+40 squeezed into the rest (above +40 dB the bar stays full, the number shows the value). Dark green S1–S7, orange S8–S9, red above S9; the ticks mark S5, S9 and S9+20. <b>SWR</b>: read while transmitting; it shows the peak of the last second and a half (between the dits the rig reports 0). Green below 1.5, yellow 1.5–2, red above 2. After transmitting the last value stays shown, dimmed. The values are approximate (typical calibration tables): compare them once with the rig's display.</li>
+</ul>
 <h4>The TX panel</h4>
 <ul>
   <li><b>Callsign / Name / QTH / Loc / RST</b> — the correspondent's data, used in the macros and in the log. <b>/ rcv</b> = RST received.</li>
+  <li><b>auto</b> next to RST: the report fills itself in from the rig's S-meter (CAT), from the peak of the correspondent's signal in the last 8 seconds: S6 → 569, S9 and above → 599. It is taken only while the decoder is really receiving something, not from noise, and it does not change while transmitting. In the <b>Contest</b> macro set it is not used (599 stays).</li>
+  <li><b>The text going out</b> shows above the typing box: blue = sent, grey background = still to go. <b>While transmitting you can click on the grey text</b> and change it or add to it (e.g. fix a wrong callsign from a macro before it goes out). Enter = done, Esc = stop transmitting. A macro pressed meanwhile is added at the end. Over CAT (the rig's keyer) the text goes to the rig in pieces of up to 50 characters: a piece already handed to the rig can no longer be changed.</li>
   <li><b>WPM</b>: the sending speed. <b>0 = auto</b>: you send at the correspondent's speed (measured by the decoder, rounded, between 12 and 35 WPM). Next to the field you see the speed in use (<code>→ 24</code>; <code>→ 20?</code> = no station measured yet).</li>
   <li><b>send on Enter</b>: type, correct, Enter sends. <b>send live</b>: every letter goes out at once.</li>
   <li>Prosigns in the text: <code>=</code> <code>+</code> <code>&lt;BT&gt;</code> <code>&lt;AR&gt;</code> <code>&lt;SK&gt;</code> <code>&lt;KN&gt;</code>.</li>
@@ -742,7 +826,7 @@
 </table>
 
 <h2 id="e-about">16. About</h2>
-<p><b>CW Shack</b> v15 — a complete CW station in the browser: decoder, keyer and macros, CAT, callsign lookup, log.</p>
+<p><b>CW Shack</b> v16 — a complete CW station in the browser: decoder, keyer and macros, CAT, callsign lookup, log.</p>
 <p>Author: <b>YO6UI</b> · © 2026</p>
 <p>Free software under the <b>GNU GPL v3</b> licence (the <code>LICENSE</code> file). You may use, copy, modify and redistribute it free of charge, provided that every redistributed version stays under the same licence, with its source code available, and keeps the original author's name (<i>CW Shack — © YO6UI</i>). The program comes with no warranty.</p>
 <p>Your data (settings, log, QRZ/HamQTH passwords) stays only in this browser, on this computer; nothing is sent to the author. The app connects only to: QRZ.com / HamQTH (callsign lookup, with your account) and Open-Meteo (weather, from your locator).</p>
@@ -865,6 +949,7 @@ class CwDecoder {
     this.charBuf = ''; this.key = false; this.rawKey = false;
     const d = this.msToS(this.wpmLock ? 1200 / this.wpmLock : 60);
     this.dit = d; this.dah = 3 * d; this.eGap = d; this.cGap = 3 * d; this.nMarks = 0; this.marks = []; this.spaces = []; this.longSp = []; this.wGapEst = null; this.allSp = []; this.spCharThr = null; this.spWordThr = null; this.spE = this.spC = this.spW = null; this.wordEls = []; this.sigLevel = null; this.pendMark = null; this.hist = [];
+    this.fMarks = []; this.fInner = 0; this.fMain = 0; this.trapT = null; this.trapHold = false;
     this.blipR = 0; this.charBlips = 0; this.charLv = []; this.ov = this.ovRef = this.ovNew = this.afterChar = this.lastRealEnd = this.speakerChange = null;
   }
 
@@ -989,8 +1074,13 @@ class CwDecoder {
     lp[2] += (Q - lp[2]) * a; lp[3] += (lp[2] - lp[3]) * a; lp[5] += (lp[3] - lp[5]) * a;
     let mag = Math.hypot(lp[4], lp[5]);
     // post-detection (video) smoothing tied to speed -> better at low SNR
-    const tv = Math.max(1, this.dit * this.videoK);
+    let tv = Math.max(1, this.dit * this.videoK);
+    // after a slow-speed trap was caught (see _trapCheck): this sender needs a fast envelope, keep it so
+    if (this.trapHold && this.snr > 14) tv = Math.min(tv, Math.max(1, this.msToS(6)));
     this.vid += (mag - this.vid) * (1 - Math.exp(-1 / tv));
+    // trap watch: an almost unsmoothed (4 ms) copy of the envelope (see _trapEdge)
+    if (!this.fvA) this.fvA = 1 - Math.exp(-1 / Math.max(1, this.msToS(4)));
+    this.fv = (this.fv || 0) + (mag - (this.fv || 0)) * this.fvA;
     const db = 20 * Math.log10(this.vid + 1e-9);
     this.t++;
 
@@ -1041,6 +1131,13 @@ class CwDecoder {
     else if (db > thr + hyst) raw = true;
     else if (db < thr - hyst) raw = false;
 
+    // the fast copy keyed at the same threshold (only to catch a speed estimate stuck far too slow)
+    if (sqOpen) {
+      const fdb = 20 * Math.log10(this.fv + 1e-9);
+      let fk = this.fKey; if (fdb > thr + hyst) fk = true; else if (fdb < thr - hyst) fk = false;
+      if (fk !== this.fKey) { this._trapEdge(fk); this.fKey = fk; this.fStart = this.t; }
+    }
+
     // --- debounce: kill QRN spikes & short fading drop-outs ---
     if (raw !== this.rawKey) { this.rawKey = raw; this.candStart = this.t; }
     const minLen = Math.min(this.msToS(20), Math.max(this.msToS(6), this.dit * 0.3));
@@ -1079,6 +1176,33 @@ class CwDecoder {
     }
   }
 
+  // ---- slow-speed trap. A fast, heavily weighted sender (32 WPM, 24 ms element gaps) met with a speed estimate
+  // that is far too slow: the video smoothing (dit * videoK) then erases the short gaps, elements merge into long
+  // "dahs", and those confirm the slow estimate - it never gets out by itself (2026-12-01, SN5N: "MUCH MUCH").
+  // The fast copy of the envelope still shows the gaps: when a strong signal's marks keep having clear holes
+  // inside them, and the pieces between the holes are much shorter than our dit, re-learn the speed from them.
+  _trapEdge(on) {
+    const len = this.t - (this.fStart || 0);
+    if (!on) {                                            // a fast mark ended
+      if (len >= this.msToS(15) && len <= this.msToS(400)) { (this.fMarks || (this.fMarks = [])).push(Math.log(len)); if (this.fMarks.length > 40) this.fMarks.shift(); }
+    } else if (this.key && len >= this.msToS(10) && len < this.dit * 0.6) {
+      this.fInner = (this.fInner || 0) + 1;              // a clear hole inside what we take as one mark
+    }
+  }
+  _trapCheck() {
+    this.fMain = (this.fMain || 0) + 1;
+    if (this.fMain < 16) return;
+    const ratio = (this.fInner || 0) / this.fMain; this.fInner = 0; this.fMain = 0;
+    const fm = this.fMarks || [];
+    if (this.wpmLock || this.snr < 14 || fm.length < 16 || this.t - (this.trapT ?? -1e12) < this.msToS(8000)) return;
+    const s = fm.slice().sort((a, b) => a - b), lo = Math.exp(s[Math.floor(s.length * 0.25)]), hi = Math.exp(s[Math.floor(s.length * 0.75)]);
+    // real dits (>= 30 ms) and real dahs among the pieces - not fading / QRM fragments of 20-27 ms
+    if (ratio < 1 || lo > this.dit * 0.6 || lo < this.msToS(30) || hi < lo * 1.8) return;
+    this.trapT = this.t; this.trapN = (this.trapN || 0) + 1; this.trapHold = true;
+    this.marks = fm.slice(-28); this._cluster();
+    this.eGap = this.dit; this.cGap = 3 * this.dit; this.spaces = []; this.allSp = []; this.longSp = []; this.wGapEst = null;
+    this.spCharThr = this.spWordThr = null; this.spE = this.spC = this.spW = null;
+  }
   _markThr() { return Math.sqrt(this.dit * this.dah); }
   _charThrDit() { return Math.max(this.dit * 1.6, Math.min(this.dit * 2.6, Math.sqrt(this.eGap * this.cGap))); }
   _charThr() {
@@ -1293,6 +1417,32 @@ class CwDecoder {
       if (!done) calls.push(words[i]);
     }
     words = calls;
+    // (2026-12-03) a callsign broken by a word gap before its last letter(s), which then stuck to the report:
+    // G0AR B5NN -> G0ARB 5NN. And a prefix cut from the rest: RA1 AOB -> RA1AOB, RA1 A OB -> RA1AOB
+    const isPrefix = w => /^(?:[A-Z]{1,2}[0-9]|[0-9][A-Z][0-9])$/.test(w);
+    const fixed = [];
+    const lastTok = t => t.slice(t.lastIndexOf(' ') + 1);            // a part may hold several words ("DE RA1")
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i], prev = fixed[fixed.length - 1];
+      const m = w.t.match(/^([A-Z]{1,2})(5NN|599|5[1-9N][1-9N])$/), pl = prev ? lastTok(prev.t) : '';
+      if (m && prev && /[0-9]/.test(pl) && /^[A-Z0-9\/]+$/.test(pl) && CALL_RE.test(pl + m[1])) {
+        fixed[fixed.length - 1] = { t: prev.t + m[1], raw: (prev.raw || prev.t) + ' ' + (w.raw || w.t) };
+        fixed.push({ t: m[2] }); continue;
+      }
+      const wl = lastTok(w.t);
+      if (isPrefix(wl) && i + 1 < words.length) {
+        let j = i + 1, suf = '';
+        // ...only pieces that are no words (Q6 IS P, T3 HOPE stay apart)
+        const piece = t => /^[A-Z]{1,4}$/.test(t) && (t.length === 1 || (!DICT.has(t) && !QSO_KEYS.has(t)));
+        // one piece; a second one only after a single letter (HA3 G U -> HA3GU, RA1 AOB T -> RA1AOB T)
+        while (j < words.length && (j === i + 1 || (j === i + 2 && suf.length === 1)) && piece(words[j].t) && suf.length + words[j].t.length <= 4) { suf += words[j].t; j++; }
+        if (suf && CALL_RE.test(wl + suf) && !(j - i === 2 && QSO_KEYS.has(suf)) && !/^[EI]+$/.test(suf)) {   // not "RA1 DE" / "UA3 TU" / noise dits
+          fixed.push({ t: w.t + suf, raw: words.slice(i, j).map(p => p.raw || p.t).join(' ') }); i = j - 1; continue;
+        }
+      }
+      fixed.push(w);
+    }
+    words = fixed;
     const out = [];
     for (let i = 0; i < words.length; i++) {
       let done = false;
@@ -1313,6 +1463,14 @@ class CwDecoder {
       }
       if (!done) out.push(words[i]);
     }
+    // (2026-12-09) contest serial in cut numbers right after the report: 5NN T41 -> 5NN 041, 5NN T7N -> 5NN 079
+    // (T / O = 0, N = 9, A = 1). Only a piece with a digit in it, so 5NN TU / 5NN NAME stay as they are
+    const CUT = { T: '0', O: '0', N: '9', A: '1' };
+    for (let i = 1; i < out.length; i++) {
+      const pl = lastTok(out[i - 1].t), w = out[i], first = w.t.split(' ')[0];
+      if (/^(?:5NN|599|5[1-9N]N)$/.test(pl) && /^[0-9TONA]{2,3}$/.test(first) && /[0-9]/.test(first) && /[TONA]/.test(first) && !/^5[1-9N]./.test(first))   // not a second report (59O)
+        out[i] = { t: first.replace(/[TONA]/g, c => CUT[c]) + w.t.slice(first.length), raw: w.raw || w.t };
+    }
     return out;
   }
   _markEnded(len) {
@@ -1332,6 +1490,7 @@ class CwDecoder {
       this.marks.push(Math.log(len)); if (this.marks.length > 28) this.marks.shift();
       this.nMarks++;
       this._cluster();
+      this._trapCheck();
     }
     const isDah = len > this._markThr();
     this.charBuf += isDah ? '-' : '.';
@@ -1415,7 +1574,8 @@ class CwDecoder {
     if (this.wpmLock) return;
     // tiny holes are not pauses; pauses between overs / sentences (> ~12 dits) are not word gaps either: they would
     // take the "word" cluster and leave a sender's short word spacing (4-5 dits) inside the letter cluster
-    if (len > this.msToS(25) && len < Math.max(this.dit * 22, this.cGap * 6)) { this.allSp.push(Math.log(len)); if (this.allSp.length > 60) this.allSp.shift(); }
+    // (the floor follows the speed: a fast heavy-weighted sender's element gaps are ~20-25 ms)
+    if (len > Math.min(this.msToS(25), this.dit * 0.45) && len < Math.max(this.dit * 22, this.cGap * 6)) { this.allSp.push(Math.log(len)); if (this.allSp.length > 60) this.allSp.shift(); }
     if (this.allSp.length >= 15) this._clusterSpaces();
     if (len < this.dit * 2.5 || len < this.dah * 0.8) { this.spaces.push(Math.log(len)); if (this.spaces.length > 28) this.spaces.shift(); }
     const k = 0.15;
@@ -1604,7 +1764,12 @@ const EN_SET = new Set(EN_WORDS);
 const dictLike = w => DICT.has(w) || (w.length >= 4 && /S$/.test(w) && EN_SET.has(w.slice(0, -1)));
 const CALL_RE = /^(?:[A-Z0-9]{1,4}\/)?(?:[A-Z]{1,2}|[0-9][A-Z]{1,2}|[A-Z][0-9])[0-9]{1,2}[A-Z]{1,4}(?:\/(?:P|M|MM|AM|QRP|[0-9]|[A-Z]{1,2}[0-9]?))?$/;
 const RST_RE = /^[1-5][1-9N][1-9N]$/;
-const QSO_KEYS = new Set('CQ DX NA EU AS AF OC SA DE UR RST QTH NAME OP TNX TU FB BK ES 5NN 599 73 KN PSE AGN HR WX RIG ANT PWR GM GE GA GL HW SK AR BT FER QSL QRZ'.split(' '));
+const QSO_KEYS = new Set(('CQ DX NA EU AS AF OC SA DE UR RST QTH NAME OP TNX TU FB BK ES 5NN 599 73 KN PSE AGN HR WX RIG ANT PWR GM GE GA GL HW SK AR BT FER QSL QRZ ' +
+  // (2026-12-03) more of the everyday QSO / contest vocabulary
+  // (not EE / EL: noise dits would turn into them everywhere)
+  'TUEE CUL CUAGN DR OM MNY TKS GUD HPE SRI QSB QRM QRN QRS POTA SOTA CFM RR LOC HVE TEST').split(' '));
+// words of the ordinary QSO that the dictionary lacked: they keep words whole and guide the splitting of run-together text
+for (const w of 'TUEE MNY HVE CUL BCNU INV SKED TMW NITE FONE RPRT SIGS XYL YL HB QRV QRT CL GB TRX XCVR RCVR XMTR KW DWN WKG RTTY FT8 DIGI ABT PSE CPY TKS AGN SRI GUD HPE'.split(' ')) DICT.add(w);
 
 class CwCorrector {
   constructor() { this.seen = new Map(); this.learned = new Map(); this.watch = new Set(); this.maxCost = 1.4; this.margin = 1.5; }
@@ -1662,7 +1827,8 @@ class CwCorrector {
     for (let i = 1; i <= n; i++) for (let j = Math.max(0, i - 12); j < i; j++) {
       if (!best[j]) continue;
       const p = w.slice(j, i); let sc = this.pieceScore(p), unk = best[j].unk;
-      if (sc === null) { if (p.length < 3) continue; sc = 0; unk++; } else if (p.length > 1) sc += 0.05 * p.length;   // prefer longer known pieces
+      // an unknown piece starting with a digit is the tail of a cut callsign: AA6AK5NN -> AA6AK 5NN, not AA 6AK 5NN
+      if (sc === null) { if (p.length < 3) continue; sc = /^[0-9]/.test(p) ? -1 : 0; unk++; } else if (p.length > 1) sc += 0.05 * p.length;   // prefer longer known pieces
       if (unk > 1) continue;                                          // at most one unknown piece (a name, a QTH...)
       const s = best[j].s + sc - 1.0;
       if (!best[i] || s > best[i].s) best[i] = { s, cuts: best[j].cuts.concat([p]), unk };
@@ -1757,6 +1923,16 @@ class CwCorrector {
     const base = this.textScore(raw);
     const rawOk = raw.length > 0 && raw.every(w => this.wordScore(w) >= 1.5);
     const rawPlain = raw.length > 0 && raw.every(w => /^[A-Z]+$/.test(w) && w.length <= 3); // short plain word: be careful
+    // (2026-12-03) what correction must NOT do - pieces of callsigns turned into words (G0AR B5NN, RA1 AOB):
+    // a single letter into a word (G -> ME), a piece with digits into plain words (3LX -> TU), a short word into
+    // just any other word (DT -> NET). Only towards known calls, or (short words) typical QSO vocabulary.
+    const rawJ = raw.join(' '), knownW = w => this.watch.has(w) || (this.learned.get(w) || 0) >= 1;
+    const single = raw.length === 1 && raw[0].length === 1 && !'KR'.includes(raw[0]);
+    const digitPiece = /[0-9]/.test(rawJ) && !rawJ.includes('*');
+    const qsoWord = w => knownW(w) || QSO_KEYS.has(w) || RST_RE.test(w) || /^<[A-Z]+>$/.test(w) || /^[0-9]+$/.test(w) || w.length === 1;
+    // digits -> no digits only towards a longer QSO word (Q6 -> QTH: the 6 was T+H run together), not 3LX -> TU
+    const digitOk = w => knownW(w) || RST_RE.test(w) || (QSO_KEYS.has(w) && w.length >= 3);
+    const punct = s => (s.match(/[\/?.,=+]/g) || []).join('');
     // ambiguous decisions, cheapest first
     const items = [];
     els.forEach((e, i) => {
@@ -1778,6 +1954,11 @@ class CwCorrector {
       const words = CwCorrector.decode(x, true);
       const sc = this.textScore(words) - cost;
       if (rawOk && !words.every(w => this.watch.has(w) || (this.learned.get(w) || 0) >= 1)) return; // valid word: only snap to known calls
+      if (single && !words.every(knownW)) return;
+      if (digitPiece && !/[0-9]/.test(words.join('')) && !words.every(digitOk)) return;
+      if (rawPlain && !words.every(qsoWord)) return;
+      if (punct(words.join('')).length > punct(rawJ).length && !rawJ.includes('*')) return;   // no "/" out of a digit: AA6AK5NN -> AA /AK
+
       if (sc > best.score) best = { words, score: sc, cost };
     };
     for (let a = 0; a < top.length; a++) {
@@ -1993,7 +2174,8 @@ const HU = {
   'generate tone': 'hang generálása', 'Tone volume': 'A hang hangereje',
   'The sound card the tone goes out on (headphones or the audio interface to the rig).': 'A hangkártya, amelyen a hang kimegy (fejhallgató vagy a rádió felé menő audio interfész).', 'Default audio output': 'Alapértelmezett hangkimenet',
   'CAT (Yaesu FT-991A and others)': 'CAT (Yaesu FT-991A és mások)',
-  "The speed must match the rig's CAT RATE menu (FT-991A: 4800 by default).": 'A sebességnek egyeznie kell a rádió CAT RATE menüjével (FT-991A: alapértelmezés 4800).',
+  "The speed must match the rig's CAT RATE menu (FT-991A: 4800 by default). IC-7300: the CI-V USB Baud Rate menu (Auto works with any speed; 115200 recommended).":
+    'A sebességnek egyeznie kell a rádió CAT RATE menüjével (FT-991A: alapértelmezés 4800). IC-7300: a CI-V USB Baud Rate menü (Auto bármilyen sebességgel működik; ajánlott 115200).',
   "Choose the rig's “Enhanced COM Port” (the “Standard” one is for keying)": 'Válaszd a rádió „Enhanced COM Port” portját (a „Standard” a billentyűzéshez való)',
   '🔌 Connect CAT': '🔌 CAT csatlakoztatása', '⏏ Disconnect CAT': '⏏ CAT leválasztása', 'write the frequency in the text when it changes': 'a frekvencia beírása a szövegbe, ha változik',
   'If the rig ends up in another mode (e.g. after a band change), after ~2 s it is switched back to CW (CW-U or CW-L, whichever was used last). Untick to listen to SSB. Before any transmission the rig is switched to CW anyway.':
@@ -2008,7 +2190,19 @@ const HU = {
   'When you send a macro containing <SK> (e.g. 73), the QSO goes into the log by itself. If the same callsign was logged within the last 30 minutes, the existing line is updated (not duplicated).': 'Ha <SK>-t tartalmazó makrót küldesz (pl. 73), a QSO magától bekerül a naplóba. Ha ugyanazt a hívójelet az elmúlt 30 percben már naplóztad, a meglévő sor frissül (nem duplázódik).',
   'log automatically on the macro with <SK>': 'automatikus naplózás <SK>-t tartalmazó makrónál', '✎ Edit macros': '✎ Makrók szerkesztése',
   'Keys (with the cursor in the TX field): F1–F10, Ctrl+F1–F10 and Shift+F1–F10 macros, Esc stops transmitting. A double-click on a callsign in the received text puts it in the “Callsign” field. A right-click on a macro edits it.': 'Billentyűk (a kurzor a TX mezőben): F1–F10, Ctrl+F1–F10 és Shift+F1–F10 makrók, az Esc leállítja az adást. A vett szövegben egy hívójelre duplán kattintva az a „Hívójel” mezőbe kerül. Jobb kattintás egy makrón: szerkesztés.',
-  'Frequency and mode read from the rig (CAT)': 'A rádióból kiolvasott frekvencia és mód (CAT)', 'Input level': 'Bemeneti szint', 'Stopped': 'Leállítva',
+  'Frequency and mode read from the rig (CAT)': 'A rádióból kiolvasott frekvencia és mód (CAT)',
+  'Frequency and mode read from the rig (CAT). Click: the 📻 Radio window.': 'A rádióból kiolvasott frekvencia és mód (CAT). Kattintás: a 📻 Rádió ablak.',
+  'Drag here to move the window': 'Húzd innen az ablak mozgatásához',
+  'Hide the window (bring it back with a click on the frequency in the top bar)': 'Ablak elrejtése (a felső sávban a frekvenciára kattintva visszahozható)',
+  'The mouse wheel over a digit changes the frequency by that digit’s step (on the tens of Hz: 10 Hz, on kHz: 1 kHz…). Click: type the frequency in kHz.':
+    'Az egérgörgő egy számjegy fölött annak lépésével változtatja a frekvenciát (a tíz Hz-es helyen 10 Hz, a kHz-en 1 kHz…). Kattintás: a frekvencia beírása kHz-ben.',
+  'The rig’s transmit power (5–100 W)': 'A rádió adóteljesítménye (5–100 W)', 'Power': 'Teljesítmény',
+  'The rig model: the CAT commands differ a little from one model to another (filter width, Zero-in, keyer, power). Automatic = from the rig’s answer to the ID command.':
+    'A rádió típusa: a CAT-parancsok típusonként kissé eltérnek (szűrőszélesség, Zero-in, keyer, teljesítmény). Automatikus = a rádió ID-parancsra adott válasza alapján.',
+  'Automatic (by ID)': 'Automatikus (ID alapján)',
+  'Narrow filter (NAR) on / off': 'Keskeny szűrő (NAR) be / ki', 'Narrower filter': 'Keskenyebb szűrő', 'Wider filter': 'Szélesebb szűrő',
+  'Filter width (WIDTH): the mouse wheel here or the − / + buttons': 'Szűrőszélesség (WIDTH): egérgörgő itt, vagy a − / + gombok',
+  'Preamp: IPO (none), AMP1, AMP2': 'Előerősítő: IPO (nincs), AMP1, AMP2', 'Input level': 'Bemeneti szint', 'Stopped': 'Leállítva',
   'Click on a signal to tune': 'Kattints egy jelre a hangoláshoz', 'Frequency': 'Frekvencia', 'Dah/dit ratio': 'Vonás/pont arány', 'Dah/dit': 'Vonás/pont',
   'Breaks in the audio stream (digital silence > 80 ms), usually from the WebSDR / internet. Whatever falls into them cannot be decoded.': 'Kiesések a hangfolyamban (digitális csend > 80 ms), általában a WebSDR / internet miatt. Ami ezekbe esik, nem dekódolható.',
   'Audio gaps': 'Hangkiesések', 'Last character received': 'Utolsó vett jel', 'Char': 'Jel',
@@ -2176,7 +2370,8 @@ const I18N = {
   'generează ton': 'generate tone', 'Volum ton': 'Tone volume',
   'Placa de sunet pe care iese tonul (căști sau interfața audio spre stație).': 'The sound card the tone goes out on (headphones or the audio interface to the rig).', 'Ieșire audio implicită': 'Default audio output',
   'CAT (Yaesu FT-991A și altele)': 'CAT (Yaesu FT-991A and others)',
-  'Viteza trebuie să fie aceeași cu meniul CAT RATE al stației (FT-991A: implicit 4800).': "The speed must match the rig's CAT RATE menu (FT-991A: 4800 by default).",
+  'Viteza trebuie să fie aceeași cu meniul CAT RATE al stației (FT-991A: implicit 4800). IC-7300: meniul CI-V USB Baud Rate (Auto merge cu orice viteză; recomandat 115200).':
+    "The speed must match the rig's CAT RATE menu (FT-991A: 4800 by default). IC-7300: the CI-V USB Baud Rate menu (Auto works with any speed; 115200 recommended).",
   'Alege portul „Enhanced COM Port” al stației (cel „Standard” e pentru manipulare)': "Choose the rig's “Enhanced COM Port” (the “Standard” one is for keying)",
   '🔌 Conectează CAT': '🔌 Connect CAT', '⏏ Deconectează CAT': '⏏ Disconnect CAT', 'scrie în text frecvența când se schimbă': 'write the frequency in the text when it changes',
   'Dacă stația ajunge pe alt mod (de ex. după schimbarea benzii), după ~2 s e trecută înapoi pe CW (CW-U sau CW-L, care a fost folosit ultima dată). Oprește bifa ca să poți asculta SSB. Înainte de orice emisie stația e trecută pe CW oricum.':
@@ -2191,6 +2386,21 @@ const I18N = {
   'Când trimiți un macrou care conține <SK> (ex. 73), legătura intră singură în log. Dacă același indicativ a fost logat în ultimele 30 de minute, rândul existent se actualizează (nu se dublează).': 'When you send a macro containing <SK> (e.g. 73), the QSO goes into the log by itself. If the same callsign was logged within the last 30 minutes, the existing line is updated (not duplicated).',
   'loghează automat la macroul cu <SK>': 'log automatically on the macro with <SK>', '✎ Editează macrourile': '✎ Edit macros',
   'Taste (cu cursorul în câmpul TX): F1–F10, Ctrl+F1–F10 și Shift+F1–F10 macrouri, Esc oprește emisia. Dublu-click pe un indicativ în textul recepționat îl trece în câmpul „Indicativ”. Click dreapta pe un macrou îl editează.': 'Keys (with the cursor in the TX field): F1–F10, Ctrl+F1–F10 and Shift+F1–F10 macros, Esc stops transmitting. A double-click on a callsign in the received text puts it in the “Callsign” field. A right-click on a macro edits it.',
+  'Frecvența și modul citite din stație (CAT). Click: fereastra 📻 Radio.': 'Frequency and mode read from the rig (CAT). Click: the 📻 Radio window.',
+  'Trage de aici ca să muți fereastra': 'Drag here to move the window',
+  'Ascunde fereastra (o redeschizi cu click pe frecvența din bara de sus)': 'Hide the window (bring it back with a click on the frequency in the top bar)',
+  'Rotița mouse-ului pe o cifră schimbă frecvența cu pasul acelei cifre (pe zecile de Hz: 10 Hz, pe kHz: 1 kHz…). Click: scrii frecvența în kHz.':
+    'The mouse wheel over a digit changes the frequency by that digit’s step (on the tens of Hz: 10 Hz, on kHz: 1 kHz…). Click: type the frequency in kHz.',
+  'Puterea de emisie a stației (5–100 W)': 'The rig’s transmit power (5–100 W)', 'Putere': 'Power',
+  'Modelul stației: comenzile CAT diferă puțin de la un model la altul (lățimea filtrului, Zero-in, keyer, putere). Automat = după răspunsul stației la comanda ID.':
+    'The rig model: the CAT commands differ a little from one model to another (filter width, Zero-in, keyer, power). Automatic = from the rig’s answer to the ID command.',
+  'Automat (după ID)': 'Automatic (by ID)',
+  'Filtru îngust (NAR) pornit / oprit': 'Narrow filter (NAR) on / off', 'Filtru mai îngust': 'Narrower filter', 'Filtru mai larg': 'Wider filter',
+  'Lățimea filtrului (WIDTH): rotița mouse-ului aici sau butoanele − / +': 'Filter width (WIDTH): the mouse wheel here or the − / + buttons',
+  'Preamplificator: IPO (fără), AMP1, AMP2': 'Preamp: IPO (none), AMP1, AMP2',
+  'S-metrul stației (citit prin CAT la recepție)': 'The rig’s S-meter (read over CAT while receiving)',
+  'SWR citit prin CAT în timpul emisiei (vârful ultimei secunde și jumătate). Valori aproximative: compară cu afișajul stației.': 'SWR read over CAT while transmitting (the peak of the last second and a half). Approximate values: compare with the rig’s display.',
+  'RST automat din S-metrul stației (CAT): vârful semnalului corespondentului din ultimele 8 secunde → 5x9. Nu lucrează în setul de macrouri Concurs (acolo rămâne 599).': 'Automatic RST from the rig’s S-meter (CAT): the peak of the correspondent’s signal in the last 8 seconds → 5x9. Not used in the Contest macro set (599 stays there).',
   'Frecvența și modul citite din stație (CAT)': 'Frequency and mode read from the rig (CAT)', 'Nivel intrare': 'Input level', 'Oprit': 'Stopped',
   'Click pe semnal pentru acord': 'Click on a signal to tune', 'Frecvență': 'Frequency', 'Raport linie/punct': 'Dah/dit ratio', 'Linie/punct': 'Dah/dit',
   'Întreruperi ale fluxului audio (liniște digitală > 80 ms), de obicei de la WebSDR / internet. Ce cade în ele nu poate fi decodat.': 'Breaks in the audio stream (digital silence > 80 ms), usually from the WebSDR / internet. Whatever falls into them cannot be decoded.',
@@ -2228,7 +2438,7 @@ const I18N = {
 };
 const I18N_BACK = {}; for (const k in I18N) { I18N_BACK[I18N[k]] = k; const h = HU[I18N[k]]; if (h && !(h in I18N_BACK)) I18N_BACK[h] = k; }
 // texts written by the code (status, results...) are made in the current language by the code itself
-const I18N_SKIP = '#text,#txView,#macros,#macRows,#macTabs,#macMsg,#logBody,#wordMenu,#status,#txInfo,#recInfo,#rigFreq,#catInfo,#txPortInfo,#helpNav,#helpBody,#helpBodyEn,header h1,.hh b,script,style';
+const I18N_SKIP = '#rFreq,#rMode,#rBands,#rModes,#oPwr,#rWid,#rAmp,#text,#txView,#macros,#macRows,#macTabs,#macMsg,#logBody,#wordMenu,#status,#txInfo,#recInfo,#rigFreq,#catInfo,#txPortInfo,#helpNav,#helpBody,#helpBodyEn,header h1,.hh b,script,style';
 function trText(s) {
   const t = s.trim(); if (!t) return s;
   const ro = I18N_BACK[t] || t, en = I18N[ro] || ro;
@@ -2248,11 +2458,11 @@ function applyLangDom() {
   });
   const h = document.querySelector('header h1'), sm = h.querySelector('small');
   h.innerHTML = H1[lang] + ' '; h.appendChild(sm);
-  document.querySelector('#dlgHelp .hh b').innerHTML = H1[lang].replace('<span>', '<span style="color:var(--acc)">') + L(' v15 — manual de utilizare și configurare', ' v15 — user and setup manual', ' v15 — user and setup manual (a magyar fordítás még nem készült el)');
+  document.querySelector('#dlgHelp .hh b').innerHTML = H1[lang].replace('<span>', '<span style="color:var(--acc)">') + L(' v16 — manual de utilizare și configurare', ' v16 — user and setup manual', ' v16 — user and setup manual (a magyar fordítás még nem készült el)');
 }
-const ctrls = ['rInGain','myLoc','myRig','myPwr','myAnt','wxText','catBaud','lkSrc','lkUser','lkPass','selRows','selFont','myCall','myName','myQth','txOut','txPttMs','txTone','txVol','txWpm','txMode','selSpan','rWfLo','rWfRg','rVol','rNr','selBw','inWatch','inF','rBw','rSq','rSs','rTh','inLock','gW','gS','gF','gJ'];
+const ctrls = ['catRig','rInGain','myLoc','myRig','myPwr','myAnt','wxText','catBaud','lkSrc','lkUser','lkPass','selRows','selFont','myCall','myName','myQth','txOut','txPttMs','txTone','txVol','txWpm','txMode','selSpan','rWfLo','rWfRg','rVol','rNr','selBw','inWatch','inF','rBw','rSq','rSs','rTh','inLock','gW','gS','gF','gJ'];
 ctrls.forEach(id => { const v = store.get(id, null); if (v !== null) $(id).value = v; });
-['logAuto','wxAuto','catCwSide','catHoldCw','catMark','chkScope','txInv','txPtt','txSide','txEcho','chkHind','chkCqLine','chkSpkLine','chkClrTune','chkMon','chkBp','chkNr','chkDecF','chkAfc','chkQso','chkCorr','chkTime','gQ','gN','chkListenFile','chkListenGen'].forEach(id => { const v = store.get(id, null); if (v !== null) $(id).checked = v; });
+['rstAuto','logAuto','wxAuto','catCwSide','catHoldCw','catMark','chkScope','txInv','txPtt','txSide','txEcho','chkHind','chkCqLine','chkSpkLine','chkClrTune','chkMon','chkBp','chkNr','chkDecF','chkAfc','chkQso','chkCorr','chkTime','gQ','gN','chkListenFile','chkListenGen'].forEach(id => { const v = store.get(id, null); if (v !== null) $(id).checked = v; });
 const outs = { txVol:'oTxVol', rWfLo:'oWfLo', rWfRg:'oWfRg', rVol:'oVol', rNr:'oNr', rBw:'oBw', rSq:'oSq', rSs:'oSs', rTh:'oTh', gW:'ogW', gS:'ogS', gF:'ogF', gJ:'ogJ' };
 for (const k in outs) { const f = () => $(outs[k]).textContent = $(k).value; $(k).addEventListener('input', f); f(); }
 document.querySelectorAll('input,select').forEach(el => el.addEventListener('change', () => {
@@ -2708,7 +2918,8 @@ function idb(mode, fn) {
 async function dirOk(ask) {
   if (!workDir) return false;
   const o = { mode: 'readwrite' };
-  let p = await workDir.queryPermission(o);
+  let p = 'denied';
+  try { p = await workDir.queryPermission(o); } catch (e) { console.warn('dirOk', e); }   // a folder no longer reachable
   if (p === 'prompt' && ask) { try { p = await workDir.requestPermission(o); } catch (e) {} }
   dirShow(p === 'granted');
   return p === 'granted';
@@ -2726,7 +2937,7 @@ function dirShow(ok) {
   dirOkNow = ok;
   b.classList.toggle('on', !!workDir && ok);
 }
-// returns where it was written ("Decoder V.14\log\x.adi"), or null when it fell back to Downloads
+// returns where it was written ("Decoder V.16\log\x.adi"), or null when it fell back to Downloads
 async function saveFile(sub, name, blob, quiet) {
   if (workDir && await dirOk(!quiet)) {
     try {
@@ -2741,14 +2952,26 @@ async function saveFile(sub, name, blob, quiet) {
 }
 $('btnDir').onclick = async () => {
   if (!window.showDirectoryPicker) { setStatus(L('Browserul nu permite alegerea unui folder (merge în Chrome / Edge). Salvările rămân în Descărcări.', 'This browser cannot choose a folder (works in Chrome / Edge). Files stay in Downloads.'), true); return; }
-  if (workDir && !(await dirOk(false)) && await dirOk(true)) { setStatus(L('Salvările merg în folderul „' + workDir.name + '”', 'Files are saved in the folder “' + workDir.name + '”', 'A mentések a(z) „' + workDir.name + '” mappába kerülnek')); return; }
+  setStatus(L('Aștept alegerea folderului…', 'Waiting for the folder choice…', 'Várom a mappa kiválasztását…'));
   try {
-    const h = await showDirectoryPicker({ id: 'cwdec', mode: 'readwrite', startIn: workDir || 'documents' });
+    if (workDir && !(await dirOk(false)) && await dirOk(true)) { setStatus(L('Salvările merg în folderul „' + workDir.name + '”', 'Files are saved in the folder “' + workDir.name + '”', 'A mentések a(z) „' + workDir.name + '” mappába kerülnek')); return; }
+    let h;
+    // a remembered folder that is gone (other PC, network share offline) must not stop the picker from opening
+    // no picker "id": Chrome would reopen at the last place used, and a network drive (OMV share) that Windows
+    // has not reconnected yet after a reboot can leave the dialog hanging, never shown
+    try { h = await showDirectoryPicker({ mode: 'readwrite', startIn: workDir || 'documents' }); }
+    catch (e) { if (e.name === 'AbortError' || !workDir) throw e; h = await showDirectoryPicker({ mode: 'readwrite' }); }
     workDir = h; await idb('readwrite', s => s.put(h, 'workDir'));
     await dirOk(true);
     setStatus(L('Salvările merg în folderul „' + h.name + '”: ', 'Files are saved in the folder “' + h.name + '”: ', 'A mentések a(z) „' + h.name + '” mappába kerülnek: ') + 'log\\, inregistrari\\, text\\, macrouri\\');
     logBackup();
-  } catch (e) { if (e.name !== 'AbortError') setStatus('Folder: ' + e.message, true); }
+  } catch (e) {
+    console.warn('btnDir', e);
+    if (e.name === 'AbortError') setStatus(L('Nu s-a ales niciun folder. Dacă Chrome a spus că folderul „conține fișiere de sistem”, alege un subfolder (ex. Documente\\CW Shack), nu direct Documente, Desktop sau rădăcina discului.',
+      'No folder chosen. If Chrome said the folder “contains system files”, choose a subfolder (e.g. Documents\\CW Shack), not Documents, Desktop or the drive root itself.',
+      'Nem választottál mappát. Ha a Chrome szerint a mappa „rendszerfájlokat tartalmaz”, válassz egy almappát (pl. Dokumentumok\\CW Shack), ne magát a Dokumentumok, Asztal mappát vagy a meghajtó gyökerét.'), true);
+    else setStatus(L('Folderul nu poate fi ales: ', 'The folder cannot be chosen: ', 'A mappa nem választható: ') + e.name + ' — ' + e.message, true);
+  }
 };
 idb('readonly', s => s.get('workDir')).then(h => { if (h) { workDir = h; dirOk(false); } else dirShow(false); }).catch(() => dirShow(false));
 function recStop() {
@@ -2847,14 +3070,16 @@ const txDit = () => 1200 / txWpm();
 function txInfo(s, bad) { const e = $('txInfo'); e.textContent = s || ''; e.classList.toggle('bad', !!bad); }
 
 // --- outputs: serial lines and audio tone
+// the port that keys: the keying port, or (IC-7300: one USB port for CI-V and "USB Keying (CW)") the CAT port
+const keyPort = () => tx.port || (cat.icom && cat.port) || null;
 function txSig() {
-  if (!tx.port) return;
+  const port = keyPort(); if (!port) return;
   const mode = $('txOut').value, inv = $('txInv').checked, ptt = $('txPtt').checked;
   if (mode !== 'dtr' && mode !== 'rts') return;
   const k = tx.keyOn !== inv, p = tx.pttOn !== inv, idle = inv;
   const s = mode === 'dtr' ? { dataTerminalReady: k, requestToSend: ptt ? p : idle }
                            : { requestToSend: k, dataTerminalReady: ptt ? p : idle };
-  tx.port.setSignals(s).catch(e => txPortLost(L('eroare port: ', 'port error: ') + e.message));
+  port.setSignals(s).catch(e => port === tx.port ? txPortLost(L('eroare port: ', 'port error: ') + e.message) : catClose(L('eroare port CAT: ', 'CAT port error: ') + e.message));
 }
 function txLed() { $('txLed').className = 'led' + (tx.keyOn ? ' on' : (tx.pttOn || tx.inOver ? ' ptt' : '')); }
 function txKey(on) { if (tx.keyOn === on) return; tx.keyOn = on; txSig(); txLed(); }
@@ -2924,10 +3149,10 @@ function txPump() {
   let tb = Math.max(tx.tEnd, now + 15);
   if (!tx.inOver) {                            // a new over: PTT first, then the first element
     tx.inOver = true; tx.over = ''; tx.done = '';
-    if (tx.port && $('txOut').value !== 'none' && $('txPtt').checked) { txPtt(true); tb = Math.max(tb, now + (+$('txPttMs').value || 0)); }
+    if (keyPort() && $('txOut').value !== 'none' && $('txPtt').checked) { txPtt(true); tb = Math.max(tb, now + (+$('txPttMs').value || 0)); }
     txLed();
   }
-  const tok = tx.q.shift(); tx.sched.push(tok);
+  const tok = tx.q.shift(); tx.sched.push(tok); txQTaken(1);
   const g = tx.gen, evs = [[tb - now, { g, c: 1 }]];
   let t = tb;
   if (tok === ' ') t += 4 * dit;               // 7 dits between words: each character already ends with 3
@@ -2946,6 +3171,7 @@ function txPump() {
 }
 function txOverEnd(note) {
   txKey(false); txPtt(false);
+  if (tx.edit) { tx.q = []; tx.edit = false; $('txIn').focus(); }     // nothing left to edit: back to the typing box
   const text = (tx.over + note).trim(), was = tx.inOver;
   tx.inOver = false; tx.tEnd = 0; txLed(); txRender();
   if (was && text && $('txEcho').checked) txEchoLine(text);
@@ -2956,7 +3182,7 @@ function txStop() {
   const left = tx.q.length + tx.sched.length;
   tx.q = []; tx.sched = [];
   txToneOff();
-  if (tx.catBusy) { catWrite('BI0;'); catChunkEnd(); }        // break-in off: the rig stops transmitting at once
+  if (tx.catBusy) { if (cat.icom) civSend(0x17, 0xFF); else catWrite('BI0;'); catChunkEnd(); }   // the rig stops at once (Icom: FF = stop the CW message)
   txOverEnd(tx.inOver && left ? L(' [oprit]', ' [stopped]') : '');
 }
 function txSend(text) {
@@ -2964,21 +3190,91 @@ function txSend(text) {
   if (!tx.inOver && !tx.q.length) tx.overWpm = txAutoWpm();     // WPM 0: the speed for this whole over
   const toks = txTokens(text);
   const last = () => tx.q.length ? tx.q[tx.q.length - 1] : (tx.sched.length ? tx.sched[tx.sched.length - 1] : (tx.inOver ? tx.done.slice(-1) : ' '));
-  let n = 0;
-  for (const t of toks) { if (t === ' ' && last() === ' ') continue; tx.q.push(t); n++; }
+  let n = 0, added = '';
+  for (const t of toks) { if (t === ' ' && last() === ' ') continue; tx.q.push(t); n++; added += t; }
   if (!n) { txRender(); return; }
+  if (tx.edit) txPendSet(tv.pend.textContent + added, txPendCaret());   // a macro while editing: goes at the end
   txAudio();
   // never key the rig outside CW: switch it first and give it a moment
   if (!tx.inOver && $('txOut').value !== 'none' && catEnsureCw()) { txRender(); setTimeout(txPump, 400); return; }
   txPump(); txRender();
 }
+// --- (2026-12-09) the text not sent yet (grey) can be changed while it goes out: click in it, change / add,
+// Enter or Esc... Enter = done editing (Esc stops the transmission as always). tx.q stays the keyer's queue; while
+// the user edits, the edited text is the truth and tx.q is rebuilt from it; letters taken by the keyer are cut
+// from its front, so the caret stays where it was.
+const tv = {};
+function txViewInit() {
+  const v = $('txView');
+  for (const k of ['idle', 'done', 'now', 'pend']) { const s = document.createElement('span'); s.className = k; v.appendChild(s); tv[k] = s; }
+  tv.pend.spellcheck = false;
+  tv.pend.addEventListener('focus', () => { tx.edit = true; });
+  tv.pend.addEventListener('blur', () => { tx.edit = false; txRender(); });
+  tv.pend.addEventListener('input', () => {
+    tx.edit = true;                                 // (the focus event does not come when the window itself has no focus)
+    tx.q = txTokEnds(tv.pend.textContent).map(x => x.t);
+    if (tx.inOver) txPump();
+    txRender();
+  });
+  tv.pend.addEventListener('keydown', e => {
+    tx.edit = true;
+    const fk = /^F(\d+)$/.exec(e.key);
+    if (fk && +fk[1] >= 1 && +fk[1] <= 10 && !e.altKey && !e.metaKey) { e.preventDefault(); macroRun(e.ctrlKey ? 1 : e.shiftKey ? 2 : 0, +fk[1] - 1); return; }
+    if (e.key === 'Enter') { e.preventDefault(); $('txIn').focus(); }
+  });
+  tv.pend.addEventListener('paste', e => {          // plain text only
+    e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text').replace(/\s+/g, ' '));
+  });
+  // a click anywhere in the window during an over: edit at the end of what is left
+  v.addEventListener('mousedown', e => {
+    if (!tx.inOver || tx.tune || e.target === tv.pend) return;
+    e.preventDefault(); tv.pend.focus(); txPendSet(tv.pend.textContent, tv.pend.textContent.length);
+  });
+}
+// the tokens of a typed text, each with where it ends in that text (what is not sendable sticks to the token before)
+function txTokEnds(s) {
+  const out = [], re = /<[A-Za-z]+>|[\s\S]/g; let m;
+  while ((m = re.exec(s))) {
+    let t = m[0].toUpperCase(); if (t.length === 1) { t = DIAC[t] || t; if (/\s/.test(t)) t = ' '; }
+    const last = out[out.length - 1];
+    if (!(t === ' ' || T2M[t]) || (t === ' ' && last && last.t === ' ')) { if (last) last.end = re.lastIndex; continue; }
+    out.push({ t, end: re.lastIndex });
+  }
+  return out;
+}
+function txPendCaret() {
+  const s = getSelection(); if (!s.rangeCount || !tv.pend.contains(s.anchorNode)) return -1;
+  const r = document.createRange(); r.selectNodeContents(tv.pend); r.setEnd(s.anchorNode, s.anchorOffset);
+  return r.toString().length;
+}
+function txPendSet(text, caret) {
+  tv.pend.textContent = text;
+  if (caret < 0) return;
+  const n = tv.pend.firstChild, r = document.createRange();
+  if (n) r.setStart(n, Math.max(0, Math.min(caret, n.length))); else r.setStart(tv.pend, 0);
+  r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+}
+// n tokens left the front of tx.q (the keyer took them): while editing, cut them from the edited text too
+function txQTaken(n) {
+  if (!tx.edit || n <= 0) return;
+  const s = tv.pend.textContent, toks = txTokEnds(s), cut = n <= toks.length ? toks[n - 1].end : s.length, c = txPendCaret();
+  txPendSet(s.slice(cut), c < 0 ? -1 : Math.max(0, c - cut));
+}
 function txRender() {
-  const v = $('txView'), pend = tx.sched.concat(tx.q).join('');
-  v.textContent = '';
-  if (!tx.done && !pend) { const s = document.createElement('span'); s.className = 'idle'; s.textContent = tx.tune ? L('TUNE — purtătoare', 'TUNE — carrier') : L('emisie oprită', 'not transmitting'); v.appendChild(s); return; }
-  const d = document.createElement('span'); d.className = 'done'; d.textContent = tx.done.slice(-300); v.appendChild(d);
-  if (pend) { const p = document.createElement('span'); p.className = 'pend'; p.textContent = pend; v.appendChild(p); }
-  v.scrollTop = v.scrollHeight;
+  if (!tv.pend) txViewInit();
+  const v = $('txView'), busy = tx.done || tx.sched.length || tx.q.length || tx.edit;
+  tv.idle.textContent = busy ? '' : tx.tune ? L('TUNE — purtătoare', 'TUNE — carrier') : L('emisie oprită', 'not transmitting');
+  tv.done.textContent = tx.done.slice(-300);
+  tv.now.textContent = tx.sched.join('');
+  if (!tx.edit) tv.pend.textContent = tx.q.join('');
+  const ed = !!(tx.inOver && !tx.tune);
+  if (tv.pend.classList.contains('on') !== ed) {
+    tv.pend.classList.toggle('on', ed);
+    try { tv.pend.contentEditable = ed ? 'plaintext-only' : 'false'; } catch (e) { tv.pend.contentEditable = ed ? 'true' : 'false'; }
+  }
+  v.title = ed ? L('Textul cu fond gri nu a plecat încă: click pe el și îl poți modifica sau completa în timpul emisiei. Enter = gata, Esc = oprește emisia.',
+                   'The text on grey has not gone out yet: click on it to change it or add to it while transmitting. Enter = done, Esc = stop transmitting.') : '';
+  if (!tx.edit) v.scrollTop = v.scrollHeight;
 }
 // what was sent goes into the receive window too, in blue: the whole QSO in one place (and in Save / recordings)
 function txEchoLine(text, cls) {
@@ -2992,7 +3288,7 @@ function txTuneToggle() {
   if (tx.tune) { txStop(); return; }
   if ($('txOut').value === 'cat') { txInfo(L('Tune nu merge prin CAT: folosește butonul TUNE / modul AM al stației.', "Tune does not work over CAT: use the rig's TUNE button / AM mode."), true); return; }
   txStop();
-  if (tx.port && $('txOut').value !== 'none' && $('txPtt').checked) txPtt(true);
+  if (keyPort() && $('txOut').value !== 'none' && $('txPtt').checked) txPtt(true);
   tx.inOver = true; tx.over = ''; tx.done = '';
   tx.tune = setTimeout(txStop, 10000);
   const g = tx.gen, lead = tx.pttOn && $('txPtt').checked ? +$('txPttMs').value || 0 : 0;
@@ -3047,6 +3343,71 @@ if (navigator.serial) navigator.serial.addEventListener('disconnect', e => {
 const cat = { port: null, writer: null, reader: null, buf: '', freq: 0, mode: '', nonCw: 0, lastCw: '', band: -1, seen: 0, timer: null, cand: 0, candT: 0, marked: 0 };
 const YMODE = { '1':'LSB', '2':'USB', '3':'CW-U', '4':'FM', '5':'AM', '6':'RTTY-L', '7':'CW-L', '8':'DATA-L', '9':'RTTY-U',
                 'A':'DATA-FM', 'B':'FM-N', 'C':'DATA-U', 'D':'AM-N', 'E':'C4FM' };
+// --- rig models (2026-12-02), from each model's "CAT Operation Reference Manual". All share FA / MD0 / NA0 / BI /
+// KS / KM / TX; they differ in: WIDTH (FT-991A: SH0nn with a NAR table and a WIDE table; FTDX101 / FTDX10 / FTX-1:
+// SH00nn, one table whatever NAR), Zero-in (ZI; or ZI0;), keyer playback (KY1; or KY01;), power (FTX-1: PC + head
+// 1 = field head 5-10 W / 2 = SPA-1 5-100 W) and the preamp (FTX-1: PA + band 0 HF/50, 1 VHF, 2 UHF).
+const SH_UNI = {
+  ssb101: [300, 400, 600, 850, 1100, 1200, 1500, 1650, 1800, 1950, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000, 3200],
+  ssb10: [300, 400, 600, 850, 1100, 1200, 1500, 1650, 1800, 1950, 2100, 2250, 2400, 2450, 2500, 2600, 2700, 2800, 2900, 3000, 3200, 3500, 4000],
+  cw101: [50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 800, 1200, 1400, 1700, 2000, 2400, 3000],
+  cwx1: [50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 800, 1200, 1400, 1700, 2000, 2400, 3000, 3200, 3500, 4000] };
+const RIGS = {
+  '0670': { name: 'FT-991A', sh: null, zi: 'ZI;', ky: 'KY1;', pcMax: 100 },
+  '0681': { name: 'FTDX101D', sh: { ssb: 'ssb101', cw: 'cw101' }, zi: 'ZI;', ky: 'KY1;', pcMax: 100 },
+  '0682': { name: 'FTDX101MP', sh: { ssb: 'ssb101', cw: 'cw101' }, zi: 'ZI;', ky: 'KY1;', pcMax: 200 },
+  '0761': { name: 'FTDX10', sh: { ssb: 'ssb10', cw: 'cw101' }, zi: 'ZI0;', ky: 'KY1;', pcMax: 100 },
+  '0840': { name: 'FTX-1', sh: { ssb: 'ssb10', cw: 'cwx1' }, zi: 'ZI0;', ky: 'KY01;', pcMax: 100, pcHead: true, paBand: true } };
+// the model in use: chosen in the TX menu, or found from the rig's answer to ID; (unknown -> FT-991A commands, no WIDTH)
+const rigId = () => { const v = $('catRig').value; return v !== 'auto' ? v : cat.id || ''; };
+RIGS.ic7300 = { name: 'IC-7300', icom: true, pcMax: 100 };
+const rig = () => RIGS[rigId()] || { name: cat.id ? 'ID ' + cat.id : '', unknown: !!cat.id, sh: undefined, zi: 'ZI;', ky: 'KY1;', pcMax: 100 };
+// --- Icom CI-V (IC-7300, from the IC-7300 / MK2 "CI-V Reference Guide"), 2026-12-02.
+// Binary frames FE FE <to> <from> <cmd> [sub] [data] FD; the rig is 94h, we are E0h. Frequency = 5 BCD bytes, lowest
+// digits first. The IC-7300 has ONE USB COM port for CI-V and for DTR/RTS keying ("USB Keying (CW)"): with Icom the
+// keying uses the CAT port when no separate keying port is open.
+const CIV = { addr: 0x94, me: 0xE0 };
+const CIV_MODE = { 0: 'LSB', 1: 'USB', 2: 'AM', 3: 'CW', 4: 'RTTY', 5: 'FM', 7: 'CW-R', 8: 'RTTY-R' };
+const bcd = n => ((Math.floor(n / 10) % 10) << 4) | (n % 10);
+const unbcd = b => (b >> 4) * 10 + (b & 15);
+const bcd4 = v => [bcd(Math.floor(v / 100)), bcd(v % 100)];           // 0..255 -> 00 00 .. 02 55
+function civSend(...b) {
+  if (cat.writer) cat.writer.write(new Uint8Array([0xFE, 0xFE, CIV.addr, CIV.me, ...b, 0xFD])).catch(e => catClose(L('eroare port CAT: ', 'CAT port error: ') + e.message));
+}
+function civFreqBytes(hz) { const b = []; let f = Math.round(hz); for (let i = 0; i < 5; i++) { const lo = f % 10; f = Math.floor(f / 10); const hi = f % 10; f = Math.floor(f / 10); b.push((hi << 4) | lo); } return b; }
+function civFreq(d) { let f = 0, m = 1; for (const x of d.slice(0, 5)) { f += (x & 15) * m; m *= 10; f += (x >> 4) * m; m *= 10; } return f; }
+function civParse(bytes) {
+  const B = cat.bin = (cat.bin || []).concat(Array.from(bytes));
+  for (;;) {
+    const s = B.indexOf(0xFE); if (s < 0) { B.length = 0; break; }
+    if (s) B.splice(0, s);
+    const e = B.indexOf(0xFD); if (e < 0) { if (B.length > 200) B.length = 0; break; }
+    const fr = B.splice(0, e + 1); let i = 0; while (fr[i] === 0xFE) i++;
+    const to = fr[i], from = fr[i + 1], cmd = fr[i + 2], d = fr.slice(i + 3, -1);
+    if (from === CIV.me || (to !== CIV.me && to !== 0)) continue;          // our own echo / for someone else
+    if (from !== CIV.addr) continue;
+    if (cmd === 0xFB) continue;                                             // OK
+    if (cmd === 0xFA) { cat.err = (cat.err || 0) + 1; continue; }           // NG: refused
+    if ((cmd === 0x00 || cmd === 0x03) && d.length >= 5) { cat.freq = civFreq(d); cat.seen++; }
+    else if ((cmd === 0x01 || cmd === 0x04) && d.length >= 1) { cat.civMode = d[0]; if (d.length > 1) radio.fil = d[1]; cat.mode = (CIV_MODE[d[0]] || '') + (radio.civData && /^(LSB|USB)$/.test(CIV_MODE[d[0]]) ? '-D' : ''); cat.seen++; }
+    else if (cmd === 0x1A && d[0] === 0x03 && d.length > 1) radio.sh = unbcd(d[1]);
+    else if (cmd === 0x1A && d[0] === 0x06 && d.length > 1) radio.civData = d[1];
+    else if (cmd === 0x16 && d[0] === 0x02 && d.length > 1) radio.pa = d[1];
+    else if (cmd === 0x14 && d[0] === 0x0A && d.length > 2) { radio.pwr = Math.round((unbcd(d[1]) * 100 + unbcd(d[2])) * 100 / 255); if (document.activeElement !== $('rPwr')) { $('rPwr').value = radio.pwr; $('oPwr').textContent = radio.pwr + ' W'; } }
+    else if (cmd === 0x19 && d[0] === 0x00) cat.id = 'CIV' + (d[1] || 0).toString(16);
+    else if (cmd === 0x1C && d[0] === 0x00 && d.length > 1) { cat.rigTx = d[1] === 1; catTxState(cat.rigTx); }
+    else if (cmd === 0x15 && d.length > 2 && (d[0] === 0x02 || d[0] === 0x12)) (d[0] === 0x02 ? meterS : meterSwr)(unbcd(d[1]) * 100 + unbcd(d[2]));
+  }
+  catAfterParse();
+}
+function civPoll(more) {
+  civSend(0x03); civSend(0x04);
+  if (more) { civSend(0x1A, 0x03); civSend(0x16, 0x02); civSend(0x14, 0x0A); civSend(0x1A, 0x06); }
+}
+// IF filter width (1A 03): SSB / CW 00-09 = 50-500 Hz (50 Hz steps), 10-40 = 600-3600 Hz (100 Hz); RTTY up to 31
+// (2700 Hz); AM 00-49 = 200 Hz - 10 kHz (200 Hz)
+const civWidthHz = (i, am) => am ? 200 * (i + 1) : i <= 9 ? 50 * (i + 1) : 600 + 100 * (i - 10);
+const civWidthMax = () => /^AM/.test(cat.mode) ? 49 : /RTTY/.test(cat.mode) ? 31 : 40;
 const fmtHz = f => { const s = String(Math.round(f)).padStart(7, '0'); return s.slice(0, -6) + '.' + s.slice(-6, -3) + '.' + s.slice(-3); };
 const rigText = () => cat.freq ? fmtHz(cat.freq) + ' Hz ' + cat.mode : '';
 function catInfo(s, bad) { const e = $('catInfo'); e.textContent = s; e.style.color = bad ? 'var(--bad)' : (cat.port ? 'var(--ok)' : ''); }
@@ -3060,25 +3421,32 @@ async function catOpen() {
   catch (e) { catInfo(L('nu pot deschide portul: ', 'cannot open the port: ') + e.message, true); return; }
   catStart(p);
 }
+const catIsIcom = () => $('catRig').value === 'ic7300';
 async function catPortOpen(p) {
-  await p.open({ baudRate: +$('catBaud').value, stopBits: 2 });
+  const icom = catIsIcom();
+  await p.open({ baudRate: +$('catBaud').value, stopBits: icom ? 1 : 2 });       // Yaesu 8N2, Icom CI-V 8N1
   // FT-991A menu 033 CAT RTS = ENABLE (default): the rig answers only while RTS is on. DTR off: never key from here.
-  try { await p.setSignals({ dataTerminalReady: false, requestToSend: true }); } catch (e) {}
+  // IC-7300: DTR / RTS may be "USB Keying (CW)" / "USB SEND" (PTT) on this same port: both off
+  try { await p.setSignals({ dataTerminalReady: false, requestToSend: !icom }); } catch (e) {}
 }
 function catStart(p) {                           // p is already open
   store.set('autoCat', true);
+  cat.icom = catIsIcom(); cat.bin = []; cat.civMode = null; radio.civData = 0; radio.fil = 0;
   cat.port = p; cat.writer = p.writable.getWriter(); cat.buf = ''; cat.seen = 0; cat.freq = 0; cat.marked = 0; cat.band = -1; cat.nonCw = 0;
   $('btnCat').textContent = L('⏏ Deconectează CAT', '⏏ Disconnect CAT'); $('btnZin').disabled = false;
   catInfo(L('conectat, aștept răspunsul stației…', 'connected, waiting for the rig to answer…'));
   catRead(p);
   cat.timer = setInterval(catPoll, 1000); catPoll();
-  setTimeout(() => { if (cat.port === p && !cat.seen) catInfo(L('Stația nu răspunde. Verifică: portul Enhanced (nu Standard) și viteza = meniul 031 CAT RATE. Dacă tot nu merge: meniul 033 CAT RTS = DISABLE.', 'The rig does not answer. Check: the Enhanced port (not Standard) and the speed = menu 031 CAT RATE. If it still fails: menu 033 CAT RTS = DISABLE.'), true); }, 3500);
+  cat.id = ''; radio.head = 0;
+  setTimeout(() => { if (cat.icom) { civSend(0x19, 0x00); civSend(0x14, 0x0A); } else catWrite('ID;PC;'); }, 400);   // the model, and the power setting
+  setTimeout(() => { if (cat.port === p && !cat.seen && cat.icom) catInfo(L('IC-7300 nu răspunde. Verifică în stație: CI-V USB Port = Unlink from [REMOTE], CI-V USB Baud Rate = aceeași viteză (sau Auto), CI-V Address = 94h.', 'The IC-7300 does not answer. Check in the rig: CI-V USB Port = Unlink from [REMOTE], CI-V USB Baud Rate = the same speed (or Auto), CI-V Address = 94h.', 'Az IC-7300 nem válaszol. Ellenőrizd a rádióban: CI-V USB Port = Unlink from [REMOTE], CI-V USB Baud Rate = azonos sebesség (vagy Auto), CI-V Address = 94h.'), true);
+    else if (cat.port === p && !cat.seen) catInfo(L('Stația nu răspunde. Verifică: portul Enhanced (nu Standard) și viteza = meniul 031 CAT RATE. Dacă tot nu merge: meniul 033 CAT RTS = DISABLE.', 'The rig does not answer. Check: the Enhanced port (not Standard) and the speed = menu 031 CAT RATE. If it still fails: menu 033 CAT RTS = DISABLE.'), true); }, 3500);
 }
 async function catRead(p) {
   const td = new TextDecoder();
   while (cat.port === p && p.readable) {
     const r = p.readable.getReader(); cat.reader = r;
-    try { for (;;) { const { value, done } = await r.read(); if (done) break; cat.buf += td.decode(value); catParse(); } }
+    try { for (;;) { const { value, done } = await r.read(); if (done) break; if (cat.icom) civParse(value); else { cat.buf += td.decode(value); catParse(); } } }
     catch (e) { /* framing / parity error: get a new reader and go on */ }
     finally { try { r.releaseLock(); } catch (e) {} }
   }
@@ -3092,21 +3460,43 @@ function catParse() {
       cat.mode = YMODE[c[3]] || ''; cat.seen++;
       if (c[3] === '3' || c[3] === '7') { if (cat.lastCw !== c[3]) store.set('lastCw', c[3]); cat.lastCw = c[3]; }
     }
-    else if (/^TX[012]$/.test(c)) catTxState(c[2] !== '0');
+    else if (/^TX[012]$/.test(c)) { cat.rigTx = c[2] !== '0'; catTxState(cat.rigTx); }
+    else if (/^SM0\d{3}$/.test(c)) meterS(+c.slice(3));                    // S-meter 000-255
+    else if (/^RM6\d{3}/.test(c)) meterSwr(+c.slice(3, 6));                // RM6nnn (FT-991A) or RM6nnn000
+    else if (/^ID\d{4}$/.test(c)) { cat.id = c.slice(2); radioPwrRange(); }
+    else if (/^NA0[01]$/.test(c)) radio.nar = +c[3];
+    else if (/^SH0\d{2,3}$/.test(c)) radio.sh = +c.slice(-2);              // SH0nn (FT-991A) or SH00nn (FTDX101 / 10, FTX-1)
+    else if (/^PA[012][012]$/.test(c)) { if (+c[2] === paBand()) radio.pa = +c[3]; }
+    else if (/^PC[12]?\d{3}$/.test(c)) {                                  // PCnnn, or FTX-1: PC + head (1 field / 2 SPA-1) + nnn
+      if (c.length === 6) { radio.head = +c[2]; radioPwrRange(); }
+      radio.pwr = +c.slice(-3); if (document.activeElement !== $('rPwr')) { $('rPwr').value = radio.pwr; $('oPwr').textContent = radio.pwr + ' W'; }
+    }
     else if (c === '?') cat.err = (cat.err || 0) + 1;            // the rig refused a command
   }
   if (cat.buf.length > 200) cat.buf = '';
-  if (cat.seen) catInfo(L('stația răspunde: ', 'rig answers: ') + rigText());
+  catAfterParse();
+}
+function catAfterParse() {                       // Yaesu and Icom: what the rig reported -> the page
+  if (cat.seen) catInfo((rig().name ? rig().name + ' · ' : '') + L('stația răspunde: ', 'rig answers: ') + rigText());
   $('rigFreq').innerHTML = cat.freq ? fmtHz(cat.freq) + '<small>' + cat.mode + '</small>' : '';
   if (cat.freq !== cat.cand) { cat.cand = cat.freq; cat.candT = Date.now(); }
+  // 📻 Radio: each band remembers where it was last used
+  const bn = cat.freq && bandName(cat.freq);
+  if (bn && radio.mem[bn] !== cat.freq) { radio.mem[bn] = cat.freq; store.set('radioBands', radio.mem); }
+  radioShow();
 }
 // rig not in CW: put it back (CW-U or CW-L, whichever was used last). Returns true when a change was sent.
-const isCw = m => m === 'CW-U' || m === 'CW-L';
+const isCw = m => m === 'CW-U' || m === 'CW-L' || m === 'CW' || m === 'CW-R';   // Yaesu / Icom
 const bandOf = f => Math.floor(f / 1e6);         // 3 = 80 m, 7 = 40 m, 14 = 20 m ...
 // which CW: by the usual convention (lower sideband below 10 MHz) or the one used last
 const cwWanted = () => $('catCwSide').checked && cat.freq ? (cat.freq < 10e6 ? '7' : '3') : (cat.lastCw || store.get('lastCw', '3'));
-const wrongSide = () => isCw(cat.mode) && $('catCwSide').checked && cat.freq && cat.mode !== YMODE[cwWanted()];
+const wrongSide = () => !cat.icom && isCw(cat.mode) && $('catCwSide').checked && cat.freq && cat.mode !== YMODE[cwWanted()];
 function catSetCw() {
+  if (cat.icom) {                                // Icom: CW (its normal side is the rig's own setting)
+    const was = cat.mode; civSend(0x06, 0x03); cat.mode = ''; cat.band = bandOf(cat.freq);
+    txInfo(L('Stația trecută din ' + was + ' pe ', 'Rig switched from ' + was + ' to ', 'A rádió átkapcsolva: ' + was + ' → ') + 'CW');
+    return;
+  }
   const was = cat.mode, m = cwWanted();
   catWrite('MD0' + m + ';');
   cat.mode = '';                                 // known again at the next poll
@@ -3124,7 +3514,11 @@ function catPoll() {
   const need = $('catHoldCw').checked && cat.mode && !tx.inOver && (!isCw(cat.mode) || (newBand && wrongSide()));
   if (need) { if (++cat.nonCw >= 2) { cat.nonCw = 0; catSetCw(); } }
   else { cat.nonCw = 0; if (newBand && cat.mode) cat.band = bandOf(cat.freq); }
-  cat.writer.write(new TextEncoder().encode('FA;MD0;')).catch(e => catClose(L('eroare port CAT: ', 'CAT port error: ') + e.message));
+  // 📻 Radio open: also the filter / preamp state, every 2nd poll, and only in modes that have them
+  // (a refused read answers "?", which Zero-in would take as its own refusal)
+  const more = !$('radio').hidden && !tx.inOver && (cat.fpoll = (cat.fpoll || 0) + 1) % 2 === 0 && filtKind() ? 'NA0;SH0;PA' + paBand() + ';' : '';
+  if (cat.icom) civPoll(!!more);
+  else cat.writer.write(new TextEncoder().encode('FA;MD0;' + more)).catch(e => catClose(L('eroare port CAT: ', 'CAT port error: ') + e.message));
   // the frequency stayed put 3 s after a change of more than 1 kHz: note it in the text
   if (cat.cand && $('catMark').checked && Date.now() - cat.candT > 3000 && Math.abs(cat.cand - cat.marked) > 1000) {
     cat.marked = cat.cand;
@@ -3136,25 +3530,282 @@ async function catClose(msg) {
   clearInterval(cat.timer); cat.timer = null;
   if (cat.reader) { try { await cat.reader.cancel(); } catch (e) {} }
   if (cat.writer) { try { cat.writer.releaseLock(); } catch (e) {} cat.writer = null; }
+  if (p && cat.icom) { try { await p.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) {} }   // never leave the IC-7300 keyed
   if (p) { try { await p.close(); } catch (e) {} }
   if (tx.catBusy) txStop();
-  cat.freq = 0; $('rigFreq').textContent = ''; $('btnCat').textContent = L('🔌 Conectează CAT', '🔌 Connect CAT'); $('btnZin').disabled = true;
+  cat.freq = 0; cat.rigTx = false; meter.sDb = null; meter.wT = 0; meter.s = []; meter.w = []; $('rigFreq').textContent = ''; $('btnCat').textContent = L('🔌 Conectează CAT', '🔌 Connect CAT'); $('btnZin').disabled = true;
   catInfo(msg || L('neconectat', 'not connected'), !!msg);
+  radioShow();
 }
 $('btnCat').onclick = catOpen;
+
+// --- (2026-12-09) meters over CAT, 3 times a second: S on receive, SWR on transmit (peak of the last 1.5 s, the
+// meter drops between the dits), and the RST to send taken from the S-meter. Yaesu: SM0; / RM6; (all models),
+// Icom: 15 02 / 15 12. The raw 0-255 readings are turned into dB / SWR with approximate tables (Hamlib's, and the
+// IC-7300 reference guide's): good for a bar and a report, not a measuring instrument.
+const meter = { timer: null, s: [], w: [], sDb: null, sT: 0, swr: 0, wT: 0, pause: 0 };
+const YS_CAL = [[0, -54], [12, -48], [27, -42], [40, -36], [55, -30], [65, -24], [80, -18], [95, -12], [112, -6], [130, 0], [150, 10], [172, 20], [190, 30], [220, 40], [240, 50], [255, 60]];
+const IS_CAL = [[0, -54], [120, 0], [241, 60], [255, 64]];               // IC-7300: 0 = S0, 120 = S9, 241 = S9+60
+const YSWR_991 = [[0, 1], [12, 1], [39, 1.35], [65, 1.5], [89, 2], [242, 5], [255, 6]];
+const YSWR = [[0, 1], [26, 1.2], [52, 1.5], [89, 2], [126, 3], [173, 4], [236, 5], [255, 6]];
+const ISWR = [[0, 1], [48, 1.5], [80, 2], [120, 3], [255, 6]];          // IC-7300 (above 3.0: rough)
+const interp = (tab, x) => {
+  for (let i = 1; i < tab.length; i++) if (x <= tab[i][0]) { const [x0, y0] = tab[i - 1], [x1, y1] = tab[i]; return y0 + (y1 - y0) * (x - x0) / Math.max(1, x1 - x0); }
+  return tab[tab.length - 1][1];
+};
+const sText = db => db <= 3 ? 'S' + Math.max(0, Math.min(9, Math.round(9 + db / 6))) : 'S9+' + Math.round(db / 10) * 10;
+const rigTxNow = () => !!(tx.inOver || tx.tune || cat.rigTx);
+const rstAutoOn = () => $('rstAuto').checked && macSet !== 'contest';
+function meterTick() {
+  if (!cat.writer || !cat.seen || Date.now() < meter.pause) return;
+  if ($('radio').hidden && !rstAutoOn()) return;
+  const txing = rigTxNow();
+  if (cat.icom) { civSend(0x15, txing ? 0x12 : 0x02); if (!tx.catBusy) civSend(0x1C, 0x00); }
+  else catWrite((txing ? 'RM6;' : 'SM0;') + (tx.catBusy ? '' : 'TX;'));
+}
+function meterS(raw) {
+  if (rigTxNow()) return;                          // on transmit the S-meter shows something else
+  const now = Date.now(), db = interp(cat.icom ? IS_CAL : YS_CAL, raw);
+  // the correspondent is on the air: the decoder printed something in the last 2 s and the tone is above the squelch
+  const sig = !!(dec && now - lastText < 2000 && dec.peak - dec.noise >= dec.squelchDb);
+  meter.sDb = db; meter.sT = now;
+  meter.s.push([now, db, sig]); while (meter.s.length && now - meter.s[0][0] > 8000) meter.s.shift();
+  meterRender(); rstFromMeter();
+}
+function meterSwr(raw) {
+  if (!rigTxNow()) return;
+  const now = Date.now(), tab = cat.icom ? ISWR : rigId() === '0670' || !RIGS[rigId()] ? YSWR_991 : YSWR;
+  meter.w.push([now, interp(tab, raw)]); while (meter.w.length && now - meter.w[0][0] > 1500) meter.w.shift();
+  meter.swr = Math.max(...meter.w.map(x => x[1])); meter.wT = now;
+  meterRender();
+}
+function rstFromMeter() {
+  if (!rstAutoOn() || tx.inOver || document.activeElement === $('qRst')) return;
+  const v = meter.s.filter(x => x[2]); if (v.length < 2) return;
+  const r = '5' + Math.max(1, Math.min(9, Math.round(9 + Math.max(...v.map(x => x[1])) / 6))) + '9';
+  if ($('qRst').value !== r) $('qRst').value = r;
+}
+function meterRender() {
+  if ($('radio').hidden) return;
+  const now = Date.now(), sOk = meter.sDb !== null && now - meter.sT < 3000;
+  // scale like an analog S-meter: S0..S9 (-54..0 dB) on the first 70 %, S9..S9+40 squeezed into the last 30 %
+  // (above +40 the bar stays full). Colour zones over the whole scale (the fill only uncovers them): S1-S7 darker
+  // green, S8-S9 bright orange, S9+ bright red; edges where the text changes: S8 from -9 dB, S9+ above +3 dB
+  const sPos = db => db <= 0 ? Math.max(0, (db + 54) / 54 * 70) : 70 + Math.min(db, 40) / 40 * 30;
+  const sw = sOk ? Math.max(0.5, sPos(meter.sDb)) : 0, e1 = sPos(-9).toFixed(1), e2 = sPos(3).toFixed(1);
+  $('mSbar').style.width = sw + '%';
+  $('mSbar').style.background = 'linear-gradient(to right, #2f9e55 0 ' + e1 + '%, #ff8c00 ' + e1 + '% ' + e2 + '%, #ff2020 ' + e2 + '% 100%) 0 0 / ' + (sw ? 10000 / sw : 100) + '% 100% no-repeat';
+  $('mSv').textContent = sOk ? sText(meter.sDb) : '—';
+  $('mS').classList.toggle('old', !sOk);
+  const w = meter.swr, wOk = !!meter.wT, live = wOk && now - meter.wT < 2000;
+  $('mWbar').style.width = wOk ? Math.max(2, Math.min(100, Math.log(w) / Math.log(5) * 100)) + '%' : '0';
+  $('mWbar').style.background = w >= 2 ? 'var(--bad)' : w >= 1.5 ? '#d9c400' : 'var(--ok)';
+  $('mWv').textContent = wOk ? w.toFixed(1) : '—';
+  $('mW').classList.toggle('old', !live);
+}
+setInterval(() => { meterTick(); meterRender(); }, 330);
+
+// --- 📻 Radio: a small rig control window over CAT (2026-12-01). Frequency by digit with the mouse wheel,
+// bands (each remembers its last frequency), modes, power. Opens by itself when the rig answers on CAT;
+// "—" hides it, a click on the frequency in the top bar brings it back.
+const R_BANDS = [['160', 1.8e6, 2.0e6, 1830000], ['80', 3.5e6, 3.8e6, 3530000], ['40', 7.0e6, 7.2e6, 7020000], ['30', 10.1e6, 10.15e6, 10120000],
+  ['20', 14.0e6, 14.35e6, 14040000], ['17', 18.068e6, 18.168e6, 18080000], ['15', 21.0e6, 21.45e6, 21040000], ['12', 24.89e6, 24.99e6, 24900000],
+  ['10', 28.0e6, 29.7e6, 28040000], ['6', 50.0e6, 54.0e6, 50090000], ['2', 144e6, 146e6, 144050000], ['70', 430e6, 440e6, 432050000]];
+const R_MODES = [['CW', null], ['LSB', '1'], ['USB', '2'], ['AM', '5'], ['FM', '4'], ['DATA', 'C']];
+const radio = { tgt: 0, setT: 0, timer: null, pwr: 0, last: '', mem: store.get('radioBands', {}) };
+const radioFreq = () => radio.tgt && Date.now() - radio.setT < 1500 ? radio.tgt : cat.freq;   // our own change wins until the rig reports it
+const bandName = f => { const b = R_BANDS.find(b => f >= b[1] && f <= b[2]); return b ? b[0] : ''; };
+function radioShow() {
+  const el = $('radio'), want = !!(cat.port && cat.seen && store.get('radioOpen', true));
+  if (el.hidden === !want) { if (want) radioRender(); return; }
+  el.hidden = !want;
+  if (want) {
+    const p = store.get('radioPos', null), W = innerWidth, H = innerHeight;
+    el.style.left = Math.max(0, Math.min(W - 310, p ? p[0] : W - 320)) + 'px';
+    el.style.top = Math.max(0, Math.min(H - 60, p ? p[1] : 60)) + 'px';
+    radioRender();
+  }
+}
+function radioRender() {
+  if ($('radio').hidden) return;
+  const f = radioFreq(), box = $('rFreq');
+  if (!box.querySelector('input')) {
+    const s = f ? String(Math.round(f)) : '';
+    if (s !== radio.last) {
+      radio.last = s;
+      let h = '';
+      for (let i = 0; i < s.length; i++) { const p = s.length - 1 - i; if (i && p % 3 === 2) h += '<span class="sep">.</span>'; h += '<span class="dg" data-s="' + Math.pow(10, p) + '">' + s[i] + '</span>'; }
+      box.innerHTML = h || '—';
+    }
+  }
+  const bn = bandName(f);
+  $('rMode').textContent = (cat.mode || '') + (bn ? '  ·  ' + bn + ' m' : '') + (radio.pwr ? '  ·  ' + radio.pwr + ' W' : '');
+  for (const b of $('rBands').children) b.classList.toggle('sel', b.textContent === bn);
+  const mk = isCw(cat.mode) ? 'CW' : /-D$/.test(cat.mode || '') ? 'DATA' : (cat.mode || '').replace(/-[LUR]$|-N$/, '').replace('RTTY', 'DATA');
+  for (const b of $('rModes').children) b.classList.toggle('sel', b.textContent === mk);
+  radioFiltRender();
+}
+function radioSet(f) {
+  if (!cat.writer) return;
+  if (tx.inOver || tx.tune) { txInfo(L('Frecvența nu se schimbă în timpul emisiei.', 'The frequency does not change while transmitting.', 'Adás közben a frekvencia nem változik.'), true); return; }
+  radio.tgt = Math.round(Math.max(30000, Math.min(470e6, f))); radio.setT = Date.now(); radioRender();
+  // the mouse wheel fires fast: send the newest target at most every 60 ms
+  if (!radio.timer) radio.timer = setTimeout(() => {
+    radio.timer = null;
+    if (cat.icom) { civSend(0x05, ...civFreqBytes(radio.tgt)); civSend(0x03); }
+    else catWrite('FA' + String(radio.tgt).padStart(9, '0') + ';FA;');
+    radio.setT = Date.now();
+  }, 60);
+}
+function radioMode(code) {
+  if (!cat.writer) return;
+  if (tx.inOver || tx.tune) return;
+  if (code !== null && $('catHoldCw').checked) {
+    // "keep the rig in CW" would switch it back after 2 s: the operator chose another mode, so let it be
+    $('catHoldCw').checked = false; store.set('catHoldCw', false);
+    txInfo(L('Am oprit „ține stația în modul CW” (meniul TX), ca modul ales să rămână.', 'I turned off “keep the rig in CW mode” (TX menu) so the chosen mode stays.', 'Kikapcsoltam a „rádió CW módban tartása” opciót (TX menü), hogy a választott mód megmaradjon.'));
+  }
+  if (cat.icom) {
+    // Yaesu codes of the buttons -> Icom: CW 03, LSB 00, USB 01, AM 02, FM 05, DATA = USB + data mode (1A 06 01 01)
+    const m = { null: 0x03, 1: 0x00, 2: 0x01, 5: 0x02, 4: 0x05, C: 0x01 }[code];
+    civSend(0x06, m); cat.civMode = m;
+    if (m !== 0x03) { radio.civData = code === 'C' ? 1 : 0; civSend(0x1A, 0x06, radio.civData, radio.civData ? 0x01 : 0x00); }   // data mode only for DATA
+    cat.mode = (CIV_MODE[m] || '') + (radio.civData && m <= 1 ? '-D' : '');
+  }
+  else if (code === null) { catWrite('MD0' + cwWanted() + ';'); cat.mode = YMODE[cwWanted()]; }
+  else { catWrite('MD0' + code + ';'); cat.mode = YMODE[code]; }
+  radio.sh = radio.nar = null;                    // the width table changes with the mode: read again at the next poll
+  radioRender();
+}
+// bands / modes buttons
+for (const b of R_BANDS) {
+  const e = document.createElement('button'); e.textContent = b[0];
+  e.onclick = () => { const k = b[0], f = radio.mem[k]; radioSet(f && f >= b[1] && f <= b[2] ? f : b[3]); };
+  $('rBands').appendChild(e);
+}
+for (const m of R_MODES) { const e = document.createElement('button'); e.textContent = m[0]; e.onclick = () => radioMode(m[1]); $('rModes').appendChild(e); }
+// frequency: mouse wheel on a digit = that digit's step; click = type it
+$('rFreq').addEventListener('wheel', e => {
+  e.preventDefault();
+  const d = e.target.closest && e.target.closest('.dg'), step = d ? +d.dataset.s : 10, f = radioFreq();
+  if (f) radioSet(f + (e.deltaY < 0 ? step : -step));
+}, { passive: false });
+$('rFreq').addEventListener('click', () => {
+  const box = $('rFreq'); if (box.querySelector('input') || !cat.writer) return;
+  const inp = document.createElement('input'); inp.value = (radioFreq() / 1000).toFixed(2);
+  inp.title = L('Frecvența în kHz (ex. 3530 sau 14025.5), Enter = acord, Esc = renunță', 'Frequency in kHz (e.g. 3530 or 14025.5), Enter = tune, Esc = cancel', 'Frekvencia kHz-ben (pl. 3530 vagy 14025.5), Enter = hangolás, Esc = mégse');
+  box.textContent = ''; box.appendChild(inp); inp.focus(); inp.select();
+  const done = ok => {
+    if (!inp.isConnected) return;
+    const v = inp.value.trim().replace(/\s/g, '').replace(',', '.');
+    radio.last = ''; box.textContent = '';
+    if (ok) {
+      // 3.529.980 (two dots) = Hz written with dots; otherwise kHz
+      const hz = (v.match(/\./g) || []).length > 1 ? +v.replace(/\./g, '') : Math.round(parseFloat(v) * 1000);
+      if (hz > 0) radioSet(hz);
+    }
+    radioRender();
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); e.stopPropagation(); });
+  inp.addEventListener('blur', () => done(false));
+});
+// filter (FT-991A CAT reference: NA0n NARROW, SH0nn WIDTH by table, PA0n IPO/AMP1/AMP2).
+// WIDTH index -> Hz depends on the mode and on NAR: [first index, Hz...]; index 00 = the default width
+const SH_T = {
+  ssb: { n: [1, [200, 400, 600, 850, 1100, 1350, 1500, 1650, 1800]], w: [9, [1800, 1950, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000, 3200]], dn: 1500, dw: 2400 },
+  cw:   { n: [1, [50, 100, 150, 200, 250, 300, 350, 400, 450, 500]], w: [10, [500, 800, 1200, 1400, 1700, 2000, 2400, 3000]], dn: 500, dw: 2400 },
+  data: { n: [1, [50, 100, 150, 200, 250, 300, 350, 400, 450, 500]], w: [10, [500, 800, 1200, 1400, 1700, 2000, 2400, 3000]], dn: 300, dw: 500 } };
+const filtKind = () => isCw(cat.mode) ? 'cw' : /^(LSB|USB)(-D)?$/.test(cat.mode) ? 'ssb' : /DATA|RTTY/.test(cat.mode) ? 'data' : cat.icom && /^AM/.test(cat.mode) ? 'am' : '';
+function shInfo() {                              // { hz, i (position in the table), first, tab } for the rig's current state
+  const k = filtKind(), R = rig();
+  if (cat.icom) {                                // Icom: IF filter width 1A 03, index 0..40 (AM 0..49)
+    if (!k || radio.sh == null) return null;
+    const am = k === 'am', n = civWidthMax(), tab = []; for (let i = 0; i <= n; i++) tab.push(civWidthHz(i, am));
+    const i = Math.min(n, radio.sh); return { hz: tab[i], i, first: 0, tab };
+  }
+  if (!k || radio.nar == null || radio.sh == null || R.sh === undefined) return null;
+  if (R.sh) {                                    // one table, NAR does not change it (FTDX101 / FTDX10 / FTX-1)
+    const tab = SH_UNI[k === 'ssb' ? R.sh.ssb : R.sh.cw], def = k === 'ssb' ? 2400 : 500;
+    const i = radio.sh ? Math.min(tab.length - 1, radio.sh - 1) : tab.indexOf(def);
+    return { hz: radio.sh ? tab[i] : 0, i, first: 1, tab };       // hz 0 = the rig's default width (00)
+  }
+  const T = SH_T[k], [first, tab] = radio.nar ? T.n : T.w, def = radio.nar ? T.dn : T.dw;
+  let i = radio.sh ? radio.sh - first : tab.indexOf(def);
+  if (i < 0 || i >= tab.length) i = Math.max(0, tab.indexOf(def));
+  return { hz: radio.sh ? tab[i] || def : def, i, first, tab };
+}
+function radioWidth(dir) {
+  const s = shInfo(); if (!s || !cat.writer) return;
+  const i = Math.max(0, Math.min(s.tab.length - 1, s.i + dir)); if (i === s.i && radio.sh) return;
+  radio.sh = s.first + i;
+  if (cat.icom) { civSend(0x1A, 0x03, bcd(radio.sh)); civSend(0x1A, 0x03); }
+  else catWrite((rig().sh ? 'SH00' : 'SH0') + String(radio.sh).padStart(2, '0') + ';SH0;');
+  radioRender();
+}
+// FTX-1: the preamp is set per band (0 HF/50 MHz: IPO/AMP1/AMP2, 1 VHF / 2 UHF: off/on)
+const paBand = () => { if (!rig().paBand) return 0; const f = radioFreq(); return f >= 400e6 ? 2 : f >= 100e6 ? 1 : 0; };
+// power slider range: FTX-1 by the head in use (field head 5-10 W, SPA-1 5-100 W), FTDX101MP 200 W
+function radioPwrRange() {
+  const R = rig(), max = R.pcHead ? (radio.head === 1 ? 10 : 100) : R.pcMax || 100, r = $('rPwr');
+  if (+r.max !== max) { r.max = max; r.step = max <= 10 ? 1 : 5; }
+}
+$('rWdn').onclick = () => radioWidth(-1); $('rWup').onclick = () => radioWidth(1);
+$('rWid').addEventListener('wheel', e => { e.preventDefault(); radioWidth(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+$('rNar').onclick = () => {
+  if (!cat.writer || !filtKind()) return;
+  if (cat.icom) {                                // Icom: the button steps through the filter presets FIL1 -> FIL2 -> FIL3
+    if (cat.civMode == null) return;
+    radio.fil = (radio.fil || 1) % 3 + 1; civSend(0x06, cat.civMode, radio.fil); civSend(0x04); civSend(0x1A, 0x03);
+  } else { radio.nar = radio.nar ? 0 : 1; catWrite('NA0' + radio.nar + ';NA0;SH0;'); }
+  radioRender();
+};
+['IPO', 'AMP1', 'AMP2'].forEach((n, k) => { const e = document.createElement('button'); e.textContent = n; e.onclick = () => {
+  if (!cat.writer) return;
+  if (cat.icom) { radio.pa = k; civSend(0x16, 0x02, k); civSend(0x16, 0x02); radioRender(); return; }   // OFF / P.AMP1 / P.AMP2
+  const b = paBand(); if (b && k > 1) return; radio.pa = k; catWrite('PA' + b + k + ';PA' + b + ';'); radioRender();
+}; $('rAmp').appendChild(e); });
+function radioFiltRender() {
+  const s = shInfo(), k = filtKind(), noW = !cat.icom && rig().sh === undefined;     // unknown model: no WIDTH table
+  $('rWid').textContent = s ? (s.hz ? s.hz + ' Hz' : L('implicit', 'default', 'alapért.')) : (k && !noW ? '…' : '—');
+  $('rNar').textContent = cat.icom ? 'FIL' + (radio.fil || '?') : 'NAR';
+  $('rNar').classList.toggle('sel', !cat.icom && !!radio.nar && !!k);
+  $('rNar').disabled = !k; $('rWdn').disabled = $('rWup').disabled = !k || noW;
+  const vu = paBand() > 0;
+  [...$('rAmp').children].forEach((b, i) => { b.classList.toggle('sel', radio.pa === i); b.disabled = vu && i > 1; b.textContent = vu ? ['OFF', 'AMP', '—'][i] : ['IPO', 'AMP1', 'AMP2'][i]; });
+}
+// power
+$('rPwr').addEventListener('input', () => { $('oPwr').textContent = $('rPwr').value + ' W'; });
+$('rPwr').addEventListener('change', () => {
+  const w = +$('rPwr').value, R = rig(); radio.pwr = w;
+  if (cat.icom) { civSend(0x14, 0x0A, ...bcd4(Math.round(w * 255 / 100))); radioRender(); return; }   // RF power 0..255 = 0..100 %
+  catWrite('PC' + (R.pcHead ? (radio.head || 2) : '') + String(w).padStart(3, '0') + ';'); radioRender();
+});
+// move / hide / show
+$('rHead').addEventListener('mousedown', e => {
+  if (e.target.closest('button')) return;
+  const el = $('radio'), r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  const mv = ev => { el.style.left = Math.max(0, Math.min(innerWidth - 60, ev.clientX - dx)) + 'px'; el.style.top = Math.max(0, Math.min(innerHeight - 30, ev.clientY - dy)) + 'px'; };
+  const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); store.set('radioPos', [parseInt(el.style.left), parseInt(el.style.top)]); };
+  addEventListener('mousemove', mv); addEventListener('mouseup', up); e.preventDefault();
+});
+$('catRig').addEventListener('change', () => { radio.sh = radio.nar = null; radioPwrRange(); radioRender(); if (cat.seen) catInfo((rig().name ? rig().name + ' · ' : '') + rigText()); });
+$('rClose').onclick = () => { store.set('radioOpen', false); radioShow(); };
+$('rigFreq').addEventListener('click', () => { if (!cat.port) return; store.set('radioOpen', $('radio').hidden); radioShow(); });
 
 // --- reconnect the ports used last time, without the port chooser.
 // The browser remembers which ports were allowed; the CAT port is the one that answers "ID;" (FT-991A: "ID0670;").
 async function catProbe(p) {
   try { await catPortOpen(p); } catch (e) { return false; }
   const r = p.readable.getReader(), w = p.writable.getWriter(), td = new TextDecoder();
+  // Yaesu: "ID;" -> "ID0670;". Icom: read the transceiver ID (19 00) -> FE FE E0 94 19 00 94 FD
+  const icom = catIsIcom(), ok = s => icom ? /\xFE\xFE\xE0.\x19\x00/.test(s) : /ID\d{4};/.test(s);
   let got = '';
   const to = setTimeout(() => r.cancel().catch(() => {}), 700);
-  w.write(new TextEncoder().encode('ID;')).catch(() => {});
-  try { for (;;) { const { value, done } = await r.read(); if (done) break; got += td.decode(value); if (/ID\d{4};/.test(got)) break; } } catch (e) {}
+  w.write(icom ? new Uint8Array([0xFE, 0xFE, CIV.addr, CIV.me, 0x19, 0x00, 0xFD]) : new TextEncoder().encode('ID;')).catch(() => {});
+  try { for (;;) { const { value, done } = await r.read(); if (done) break; got += icom ? String.fromCharCode(...value) : td.decode(value); if (ok(got)) break; } } catch (e) {}
   clearTimeout(to);
   try { r.releaseLock(); } catch (e) {} try { w.releaseLock(); } catch (e) {}
-  if (/ID\d{4};/.test(got)) return true;           // stays open: it becomes the CAT port
+  if (ok(got)) return true;                        // stays open: it becomes the CAT port
   try { await p.close(); } catch (e) {}
   return false;
 }
@@ -3174,7 +3825,8 @@ async function autoConnect() {
   }
   if (catP) { if (wantCat) catStart(catP); else { try { await catP.close(); } catch (e) {} } }
   else if (wantCat) catInfo(L('reconectare automată: stația nu răspunde pe CAT (pornită? viteza CAT RATE?) — apasă Conectează CAT', 'auto reconnect: the rig does not answer on CAT (switched on? CAT RATE speed?) — press Connect CAT'), true);
-  if (wantKey) {
+  if (wantKey && cat.icom && !rest.length) txPortInfo(L('IC-7300: manipularea merge prin portul CAT (USB Keying (CW) = DTR)', 'IC-7300: keying goes through the CAT port (USB Keying (CW) = DTR)'));
+  else if (wantKey) {
     if (rest.length === 1 && await txPortStart(rest[0])) txPortInfo(L('reconectat automat', 'reconnected automatically'));
     else if (!tx.port) txPortInfo(rest.length ? L('nu știu care port e cel de manipulare: apasă Conectează', 'cannot tell which port is for keying: press Connect') : L('portul de manipulare nu e disponibil: apasă Conectează', 'the keying port is not available: press Connect'), true);
   }
@@ -3184,8 +3836,9 @@ autoConnect();
 function catWrite(s) { if (cat.writer) cat.writer.write(new TextEncoder().encode(s)).catch(e => catClose(L('eroare port CAT: ', 'CAT port error: ') + e.message)); }
 $('btnZin').onclick = () => {
   if (!cat.seen) { txInfo(L('CAT nu răspunde: verifică viteza (meniul 031 CAT RATE) și portul Enhanced', 'CAT does not answer: check the speed (menu 031 CAT RATE) and the Enhanced port'), true); return; }
-  const f0 = cat.freq; cat.err = 0;
-  catWrite('ZI;'); txInfo('Zero-in…');
+  if (cat.icom) { txInfo(L('IC-7300 nu are Zero-in prin CI-V: folosește butonul AUTOTUNE al stației.', 'The IC-7300 has no Zero-in over CI-V: use the rig’s AUTOTUNE key.', 'Az IC-7300-on nincs Zero-in CI-V-n át: használd a rádió AUTOTUNE gombját.'), true); return; }
+  const f0 = cat.freq; cat.err = 0; meter.pause = Date.now() + 2600;   // no meter reads meanwhile (a "?" would look like ZI refused)
+  catWrite(rig().zi); txInfo('Zero-in…');                 // ZI; (FT-991A, FTDX101) or ZI0; (FTDX10, FTX-1)
   setTimeout(() => {                             // the rig needs a moment; FA is read once a second
     const df = cat.freq - f0;
     if (cat.err) txInfo(L('Stația a refuzat comanda ZI (trebuie să fie în mod CW)', 'The rig refused the ZI command (it must be in CW mode)'), true);
@@ -3198,6 +3851,9 @@ $('btnZin').onclick = () => {
 // The end of each piece is seen with "TX;" (the rig leaves transmit after the break-in delay).
 const CAT_PRO = { '<BT>': '=', '<AR>': '+', '<SK>': 'SK', '<KN>': 'KN', '<KA>': 'KA', '<AS>': 'AS', '<SN>': 'SN', '<HH>': '', '<SOS>': 'SOS' };
 const catChar = t => t in CAT_PRO ? CAT_PRO[t] : (/^[A-Z0-9 .,?\/=+\-()'":@]$/.test(t) ? t : '');
+// Icom CW message (command 17): "^" joins the next letters with no gap between them -> real prosigns
+const CIV_PRO = { '<BT>': '=', '<AR>': '+', '<SK>': '^SK', '<KN>': '^KN', '<KA>': '^KA', '<AS>': '^AS', '<SN>': '^SN', '<HH>': '', '<SOS>': '^SOS' };
+const civChar = t => t in CIV_PRO ? CIV_PRO[t] : (/^[A-Z0-9 .,?\/=+\-()'":@]$/.test(t) ? t : '');
 function morseDits(t) {                         // length of one token in dits, with its gap after it
   if (t === ' ') return 4;
   const m = T2M[t]; if (!m) return 0;
@@ -3206,26 +3862,30 @@ function morseDits(t) {                         // length of one token in dits, 
 function catPump() {
   if (tx.catBusy) return;
   if (!cat.port) { tx.q = []; txRender(); txInfo(L('CAT neconectat: meniul TX → Conectează CAT', 'CAT not connected: TX menu → Connect CAT'), true); if (tx.inOver) txOverEnd(''); return; }
-  while (tx.q[0] === ' ') tx.q.shift();
+  while (tx.q[0] === ' ') { tx.q.shift(); txQTaken(1); }
   if (!tx.q.length) { if (tx.inOver) txOverEnd(''); return; }
-  // up to 50 characters, cut between words
+  // up to 50 characters (Icom: 30), cut between words
+  const icom = cat.icom, max = icom ? 30 : 50, ch = icom ? civChar : catChar;
   let n = 0, len = 0, cut = 0;
   for (; n < tx.q.length; n++) {
-    const s = catChar(tx.q[n]);
-    if (len + s.length > 50) break;
+    const s = ch(tx.q[n]);
+    if (len + s.length > max) break;
     len += s.length; if (tx.q[n] === ' ') cut = n + 1;
   }
   if (n < tx.q.length && cut) n = cut;
-  const toks = tx.q.splice(0, Math.max(1, n));
-  const text = toks.map(catChar).join('').trim();
+  const toks = tx.q.splice(0, Math.max(1, n)); txQTaken(toks.length);
+  const text = toks.map(ch).join('').trim();
   if (!text) { catPump(); return; }
-  if (!tx.inOver) { tx.inOver = true; tx.over = ''; tx.done = ''; catWrite('BI1;'); txLed(); }
+  if (!tx.inOver) { tx.inOver = true; tx.over = ''; tx.done = ''; if (icom) civSend(0x16, 0x47, 0x01); else catWrite('BI1;'); txLed(); }   // break-in on (Icom: semi)
   const dit = txDit(), now = performance.now(), g = tx.gen, evs = [];
   let t = 150;                                   // the rig needs a moment to start
   for (const k of toks) { evs.push([t, { g, c: 1 }]); t += morseDits(k) * dit; }
   tx.sched = toks.slice();
   tx.catBusy = { t0: now, est: t, onAir: false, poll: setInterval(() => catPollTx(g), 150) };
-  catWrite('KS' + String(txWpm()).padStart(3, '0') + ';KM1' + text + ';KY1;');
+  if (icom) {                                    // Icom: key speed 14 0C (0..255 = 6..48 WPM), then 17 <text> sends it
+    civSend(0x14, 0x0C, ...bcd4(Math.max(0, Math.min(255, Math.round((txWpm() - 6) * 255 / 42)))));
+    civSend(0x17, ...Array.from(text, c => c.charCodeAt(0)));
+  } else catWrite('KS' + String(txWpm()).padStart(3, '0') + ';KM1' + text + ';' + rig().ky);   // KY1; or (FTX-1) KY01;
   txPost(evs); txRender();
 }
 function catPollTx(g) {
@@ -3233,10 +3893,11 @@ function catPollTx(g) {
   const el = performance.now() - b.t0;
   // never saw the end: go on anyway, but never while the rig is still transmitting (that would overwrite memory 1)
   if ((el > b.est + 4000 && !b.txNow) || el > 3 * b.est + 15000) {
-    if (!b.onAir) txInfo(L('Stația nu a emis: verifică meniul 018 (CW MEMORY 1 = TEXT) și că e în mod CW.', 'The rig did not transmit: check menu 018 (CW MEMORY 1 = TEXT) and that it is in CW mode.'), true);
+    if (!b.onAir) txInfo(cat.icom ? L('Stația nu a emis: verifică să fie în mod CW și conectată pe CI-V.', 'The rig did not transmit: check that it is in CW mode and connected on CI-V.')
+                                  : L('Stația nu a emis: verifică meniul 018 (CW MEMORY 1 = TEXT) și că e în mod CW.', 'The rig did not transmit: check menu 018 (CW MEMORY 1 = TEXT) and that it is in CW mode.'), true);
     catChunkDone(); return;
   }
-  catWrite('TX;');
+  if (cat.icom) civSend(0x1C, 0x00); else catWrite('TX;');
 }
 function catTxState(on) {
   const b = tx.catBusy; if (!b) return;
@@ -3408,9 +4069,9 @@ function macroRun(l, i) {
   const s = macroText(l, i); if (s === null) return;
   const toLog = /\{LOG\}/i.test(macros[l][i].t) || ($('logAuto').checked && /<SK>/i.test(s));
   txInfo('');
-  if (s) txSend(s + ' ');
+  if (s) txSend(' ' + s + ' ');                   // the leading space: never glued to text still waiting (it is dropped otherwise)
   if (toLog && $('qCall').value.trim()) logQso(true);   // end of the QSO: into the log
-  $('txIn').focus();
+  if (!tx.edit) $('txIn').focus();
 }
 // --- weather for {WX}: Open-Meteo (free, no account), at the centre of my locator square
 function locToLatLon(loc) {
@@ -3808,7 +4469,7 @@ function logRender() {
 // ADIF
 const adf = (k, v) => v ? '<' + k + ':' + new TextEncoder().encode(String(v)).length + '>' + v + ' ' : '';
 function adifText() {
-  let s = 'CW Shack v15 log export\n' + adf('ADIF_VER', '3.1.4') + adf('PROGRAMID', 'CWShack') + adf('PROGRAMVERSION', '15') +adf('CREATED_TIMESTAMP', new Date().toISOString().replace(/\D/g, '').slice(0, 8) + ' ' + new Date().toISOString().slice(11, 19).replace(/:/g, '')) + '<EOH>\n';
+  let s = 'CW Shack v16 log export\n' + adf('ADIF_VER', '3.1.4') + adf('PROGRAMID', 'CWShack') + adf('PROGRAMVERSION', '16') +adf('CREATED_TIMESTAMP', new Date().toISOString().replace(/\D/g, '').slice(0, 8) + ' ' + new Date().toISOString().slice(11, 19).replace(/:/g, '')) + '<EOH>\n';
   for (const q of [...qlog].sort((a, b) => a.ts - b.ts)) {
     const d = logDate(q.ts).replace(/-/g, ''), hm = t => logTime(t).replace(':', '');
     s += adf('CALL', q.call) + adf('QSO_DATE', d) + adf('TIME_ON', hm(q.ts)) + adf('QSO_DATE_OFF', q.te ? logDate(q.te).replace(/-/g, '') : '') + adf('TIME_OFF', q.te ? hm(q.te) : '') +
@@ -3883,7 +4544,7 @@ $('qRstR').addEventListener('change', () => { $('qRstR').value = rstNum($('qRstR
 logRender();
 
 // --- callsign lookup (both services allow requests from a page opened from disk)
-const LK_AGENT = 'cwshack-v15';
+const LK_AGENT = 'cwshack-v16';
 const lkCache = new Map();
 let lkKey = { src: '', key: '' }, lkLast = '', lkSeq = 0, lkUtcOff = null;   // correspondent's UTC offset (h), if known
 const cwText = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 \/.,-]/g, '').replace(/\s+/g, ' ').trim();
